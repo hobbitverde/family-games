@@ -8,16 +8,27 @@ export function openGame(app, gameId) {
   if (g.studio) app.startGame(gameId, g.kid); else app.goTo('playerPick', { gameId });
 }
 
-export function createStart(app, go) {
+// app.loading: null, { since } while a game downloads, or { since, failed } when it could not (main.js shows both).
+export function createStart(app, go, find = gameById) {
+  let last = 0;
   return async (gameId, player, extra = {}) => {
     const { tutorial, ...rest } = extra;
     if (gameId === 'ballet' && !rest.song) { app.goTo('balletPick', { gameId, player, tutorial: !!tutorial }); return; }
-    const entry = gameById(gameId), mod = await entry.load();
+    const entry = find(gameId), turn = ++last, from = app.scenes && app.scenes.scene;
+    // tapped someone else, or went to another screen meanwhile: this start no longer counts
+    const stale = () => turn !== last || !!app.scenes && app.scenes.scene !== from;
+    app.loading = { since: performance.now() };
+    let mod;
+    try { mod = await entry.load(); } catch { if (turn === last) app.loading = stale() ? null : { since: performance.now(), failed: true }; return; }
+    if (stale()) { if (turn === last) app.loading = null; return; }
     if (tutorial || !app.progress.tutorialSeen(gameId, player)) {
       // a lesson that fails to load must never keep a kid from playing
       const lesson = await entry.lesson().catch(() => null);
+      if (stale()) { if (turn === last) app.loading = null; return; }
+      app.loading = null;
       if (lesson) { go('tutorial', createTutorial(app), { gameId, player, extra: rest, mod, steps: lesson.STEPS }); return; }
     }
+    app.loading = null;
     go(gameId, mod.createScene(app, gameId), { player, ...rest });
   };
 }

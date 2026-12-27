@@ -56,3 +56,17 @@ test('dropping as fast as possible for the whole game, every kid', () => {
     assert.ok(g.over); assert.equal(ends, 1); assert.ok(most < 60); assert.ok(g.score > 50); if (player === 'L') assert.equal(g.timeLeft, 0);
   }
 });
+test('no tap is lost: letting go too soon drops it as soon as it can, where the finger was', () => {
+  for (const gap of [250, 350]) {
+    const g = createMerge({ noClock: true, rng: seeded(3) }), want = [], got = [];
+    for (let i = 0; i < 10; i++) { const x = 30 + (i * 41) % 84; g.aim(x); want.push(x); g.release(); run(g, gap); for (const e of g.events.splice(0)) if (e.type === 'drop') got.push(e.x); }
+    run(g, COOL_MS * 3); for (const e of g.events.splice(0)) if (e.type === 'drop') got.push(e.x);
+    assert.equal(g.drops, 10, `every ${gap} ms`); assert.deepEqual(got, want);
+  }
+});
+test('a waiting drop does not move the squishy under the finger, and a tipped box forgets it', () => {
+  const g = createMerge({ noClock: true }); g.aim(40); g.release(); g.aim(60); assert.equal(g.release(), false); g.aim(100); run(g, COOL_MS + 32);
+  assert.equal(g.drops, 2); assert.equal(g.aimX, 100);
+  const s = createMerge({ noClock: true }); for (let i = 0; i < 300 && s.state === 'play'; i++) { fill(s, i); run(s, 300); } assert.equal(s.state, 'spill');
+  const n = s.drops; s.release(); run(s, SPILL_MS + 500); assert.equal(s.drops, n);
+});

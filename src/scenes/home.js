@@ -50,6 +50,9 @@ const sizeOf = (p) => { const s = SPRITES[p.sprite || p.id]; return { w: s.w * F
 const centerOf = (p) => Math.round(p.x + sizeOf(p).w / 2);
 // touch area: the person, and a kid's name tag below
 export const personRect = (p) => { const { w, h } = sizeOf(p); return { x: p.x - 3, y: BASE - h - 3, w: w + 6, h: h + (p.sprite ? 18 : 6) }; };
+// the person under the finger; where two areas meet, the nearest one
+const personAt = (x, y) => PEOPLE.filter((p) => hit(personRect(p), x, y)).sort((a, b) => Math.abs(centerOf(a) - x) - Math.abs(centerOf(b) - x))[0];
+const DROP_SPEED = 0.3, DROP_WAIT = 200; // Mom hurries: a picked kid is never kept waiting
 const SCORES_BTN = { x: 10, y: 224, w: 60, h: 18 };
 const STICKERS_BTN = { x: 74, y: 224, w: 60, h: 18 };
 
@@ -63,6 +66,8 @@ export function createHome(app) {
 
   return {
     get saying() { return say; },
+    menu: true,
+    get chosen() { return drop ? drop.kid : null; },
     get carX() { return car ? car.x : null; },
     edges: ['#3d7fd6', '#4fae46'],
     enter() {
@@ -83,7 +88,7 @@ export function createHome(app) {
       if (car) {
         if (drop) {
           const target = drop.x - SPRITES.car.w / 2;
-          car.x = Math.max(target, car.x - dt * 0.15);
+          const step = dt * DROP_SPEED; car.x += Math.max(-step, Math.min(step, target - car.x));
           if (car.x === target) { drop.wait -= dt; if (drop.wait <= 0) app.goTo('kidMenu', { kid: drop.kid }); }
         } else {
           car.x -= dt * car.speed;
@@ -98,15 +103,16 @@ export function createHome(app) {
       PEOPLE.forEach((p, i) => {
         const { w, h } = sizeOf(p);
         drawShadow(ctx, p.x + w / 2, BASE, w);
-        drawBig(ctx, p.id === 'AJ' ? outfitSprite(app, 'AJ') : SPRITES[spriteOf(p)], p.x, BASE - h + breath(t, i * 270), FAMILY_SCALE);
+        const hop = drop && drop.kid === p.id ? -Math.abs(Math.sin((t - drop.at) / 90)) * 6 : breath(t, i * 270); // the picked kid jumps
+        drawBig(ctx, p.id === 'AJ' ? outfitSprite(app, 'AJ') : SPRITES[spriteOf(p)], p.x, BASE - h + hop, FAMILY_SCALE);
       });
       for (const p of PEOPLE) if (p.sprite) {
-        const x = centerOf(p); ctx.fillStyle = '#1a1420'; ctx.fillRect(x - 7, BASE + 3, 14, 9);
-        drawText(ctx, p.id, x, BASE + 4, '#f8d84a', { align: 'center' });
+        const x = centerOf(p), on = drop && drop.kid === p.id; ctx.fillStyle = on ? '#f8d84a' : '#1a1420'; ctx.fillRect(x - 7, BASE + 3, 14, 9);
+        drawText(ctx, p.id, x, BASE + 4, on ? '#1a1420' : '#f8d84a', { align: 'center' });
       }
       for (const h of hearts) drawSprite(ctx, SPRITES.heart, h.x, h.y);
       // title + hint
-      ctx.fillStyle = 'rgba(26,20,32,0.55)'; ctx.fillRect(0, 4, W, 35);
+      ctx.fillStyle = 'rgba(26,20,32,0.8)'; ctx.fillRect(0, 4, W, 35);
       drawText(ctx, T.title, W / 2, 7, '#f8d84a', { align: 'center' });
       drawText(ctx, T.tapKid, W / 2, 18, '#ffffff', { align: 'center' });
       drawText(ctx, T.tapKid2, W / 2, 28, '#ffffff', { align: 'center' });
@@ -117,7 +123,7 @@ export function createHome(app) {
       // daily family challenge
       if (app.progress) {
         const day = app.progress.daily();
-        ctx.fillStyle = 'rgba(26,20,32,0.6)'; ctx.fillRect(RETO_BOX.x, RETO_BOX.y, RETO_BOX.w, RETO_BOX.h);
+        ctx.fillStyle = 'rgba(26,20,32,0.8)'; ctx.fillRect(RETO_BOX.x, RETO_BOX.y, RETO_BOX.w, RETO_BOX.h);
         drawText(ctx, day.done ? T.retoDone : retoTitle(day.challenge), 3, RETO_BOX.y + 2, day.done ? '#7be07b' : '#ffffff');
         drawText(ctx, T[day.challenge.textKey], 3, RETO_BOX.y + 11, '#ffffff');
         drawText(ctx, `★ ${day.stars}   ${day.streak} ${T.dias}`, 3, RETO_BOX.y + 20, '#f8d84a');
@@ -125,13 +131,13 @@ export function createHome(app) {
     },
     onTap({ x, y }) {
       if (app.sound.once) app.sound.once('jingle');
-      if (drop) return;
       if (hit({ ...MUTE_RECT, y: 41 }, x, y)) { app.sound.toggleMute(); app.sound.play('tap'); return; }
       if (app.progress && hit(RETO_BOX, x, y)) { app.sound.play('tap'); openGame(app, app.progress.daily().challenge.gameId); return; }
       if (hit(SCORES_BTN, x, y)) { app.sound.play('tap'); app.goTo('scoreboard'); return; }
       if (hit(STICKERS_BTN, x, y)) { app.sound.play('tap'); app.goTo('stickers'); return; }
-      for (const p of PEOPLE) {
-        if (!hit(personRect(p), x, y)) continue;
+      const p = personAt(x, y);
+      if (p) {
+        if (drop && drop.kid === p.id) { app.goTo('kidMenu', { kid: p.id }); return; } // tapped again: no more waiting
         if (p.id === 'dad') { dadUp = 2500; talk('dad', pickLine(DAD_LINES), 2500); app.sound.play('tap'); return; }
         if (p.id === 'mom') { app.sound.play('beep_beep'); talk('mom', pickLine(MOM_LINES), 2500); return; }
         if (p.id === 'L') {
@@ -140,7 +146,7 @@ export function createHome(app) {
         } else talk(p.id, pickLine(KID_LINES[p.id]));
         // Mom's car drops the kid off at their games.
         app.sound.play('beep_beep');
-        drop = { kid: p.id, x: centerOf(p), wait: 450 };
+        drop = { kid: p.id, x: centerOf(p), wait: DROP_WAIT, at: t };
         if (!car) car = { x: W, speed: 0.06 };
         return;
       }

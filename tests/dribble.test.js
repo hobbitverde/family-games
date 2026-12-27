@@ -169,10 +169,10 @@ test('a swipe acts while the finger still moves, once per touch', () => {
 test('a second thumb never turns into a phantom swipe', () => {
   const on = {}, got = [];
   const canvas = { addEventListener: (n, f) => { on[n] = f; }, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
-  attachInput(canvas, () => 1, (e) => got.push(e.type));
+  attachInput(canvas, () => 1, (e) => got.push(e.other ? 'other ' + e.type : e.type));
   const ev = (pointerId, clientX) => ({ pointerId, clientX, clientY: 100, preventDefault() {} });
   on.pointerdown(ev(1, 20)); on.pointerdown(ev(2, 120)); on.pointermove(ev(1, 22)); on.pointerup(ev(1, 22)); on.pointerup(ev(2, 121));
-  assert.deepEqual(got, ['down', 'down', 'up', 'tap']);
+  assert.deepEqual(got, ['down', 'down', 'other tap', 'up', 'tap']); // the other tap is for menus only (selection.test.js)
 });
 
 test('players have a view from behind, in their own size, with no face', () => {

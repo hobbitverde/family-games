@@ -95,6 +95,7 @@ export function createScene(app, gameId) {
       if (pause.busy || g.current().input === 'hold') return;
       send(Math.abs(e.dy) > Math.abs(e.dx) ? (e.dy < 0 ? 'up' : 'down') : e.dx < 0 ? 'left' : 'right');
     },
+    get tapOnly() { return pause.busy; }, // on the pause button and its menu a little slide is a tap
     onDown(e) { if (pause.down(e)) { g.holding = false; return; } if (g.current().input === 'hold') send('holdStart'); },
     onUp() { if (!pause.busy && g.current().input === 'hold' && g.holding) send('holdEnd'); },
     onCancel() { if (!pause.busy) send('cancel'); },

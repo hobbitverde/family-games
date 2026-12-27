@@ -85,6 +85,8 @@ export function createTutorial(app) {
   }
 
   return {
+    // a little slide on Saltar, or in a game without swipes, is a tap
+    get tapOnly() { return !finger || !scene.onSwipe; },
     get phase() { return phase; }, get step() { return step; }, get game() { return scene.game; }, get edges() { return ['#20203a', scene.edges[1]]; }, get helping() { return phase === 'try' && helping(); }, get index() { return i; },
     enter(p) {
       ({ gameId, player, steps } = p); extra = p.extra || {}; st = 0; left = false;

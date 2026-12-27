@@ -82,6 +82,7 @@ export function createScene(app, gameId) {
       else if (msg) bigText(ctx, msg.text, 96, msg.color);
       pause.draw(ctx);
     },
+    get tapOnly() { return pause.busy; }, // on the pause button and its menu a little slide is a tap
     onDown: (e) => { if (!pause.down(e)) flick.down(); },
     onMove: (e) => { if (!pause.busy) flick.move(e); },
     onSwipe: (e) => { if (!pause.busy) flick.swipe(e); },

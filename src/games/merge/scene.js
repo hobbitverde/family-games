@@ -82,7 +82,7 @@ export function createScene(app, gameId) {
     edges: ['#48404b', '#e8c49a'],
     onDown(e) { touching = !pause.down(e) && !g.over; if (touching) g.aim(e.x); },
     onMove(e) { if (touching && !pause.busy) g.aim(e.x); },
-    onUp(e) { if (touching && !pause.busy) { g.aim(e.x); if (g.drop()) for (const ev of g.events.splice(0)) react(ev); } touching = false; },
+    onUp(e) { if (touching && !pause.busy) { g.aim(e.x); if (g.release()) for (const ev of g.events.splice(0)) react(ev); } touching = false; },
     onCancel() { touching = false; },
     onTap(e) { pause.tap(e); },
   };

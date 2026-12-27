@@ -82,6 +82,7 @@ export function createScene(app, gameId) {
       pause.draw(ctx);
     },
     // The touch counts when the finger lands, so a good tap never feels late.
+    get tapOnly() { return pause.busy; }, // on the pause button and its menu a little slide is a tap
     onDown(e) { if (!pause.down(e)) { g.press(toBall(e)); drain(); } },
     onMove: flick,
     onSwipe: flick,

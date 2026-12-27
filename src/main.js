@@ -17,6 +17,8 @@ import { createResults } from './scenes/results.js';
 import { createStickerBook } from './scenes/stickers.js';
 import { createBalletPick } from './scenes/balletPick.js';
 import { createStart } from './scenes/start.js';
+import { strip } from './scenes/ui.js';
+import { GAMES } from './games/index.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -57,6 +59,18 @@ function syncPause() {
   if (wasPaused) sound.suspend('hidden'); else sound.resume('hidden');
 }
 
+// Slow or no network: never leave a tap without an answer.
+function drawLoading(t) {
+  const l = app.loading; if (!l) return;
+  const ms = t - l.since;
+  if (l.failed) { if (ms < 3000) strip(ctx, T.noNet, 124, '#ff8a8a'); else app.loading = null; }
+  else if (ms > 250) strip(ctx, T.loading, 124, '#f8d84a');
+}
+// Fetches every game in the background, one by one, so picking a kid opens it at once.
+async function preload() {
+  for (const g of GAMES) { try { await g.load(); await g.lesson(); } catch { return; } }
+}
+
 let edge = '';
 function paintEdges() {
   const css = edgeCss(scenes.scene && scenes.scene.edges, window.innerWidth, window.innerHeight);
@@ -70,7 +84,7 @@ function frame(t) {
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.imageSmoothingEnabled = false;
   if (!isPortrait(window.innerWidth, window.innerHeight)) drawRotate();
-  else scenes.draw(ctx);
+  else { scenes.draw(ctx); drawLoading(t); }
   paintEdges();
   requestAnimationFrame(frame);
 }
@@ -101,3 +115,4 @@ Object.assign(named, {
   scoreboard: createScoreboard(app), results: createResults(app), stickers: createStickerBook(app), balletPick: createBalletPick(app),
 });
 boot(named.home);
+setTimeout(preload, 500);

@@ -44,6 +44,7 @@ export function createKidMenu(app) {
     drawText(ctx, g.studio && app.progress && designCount(app) || (b ? `${b.score} (${b.player})` : T[g.kind]), cx, r.y + 33, '#3c3450', { align: 'center' });
   }
   return {
+    menu: true,
     back: T.back,
     get note() { return note; },
     get cross() { return t < crossT; },

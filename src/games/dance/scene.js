@@ -67,6 +67,7 @@ export function createScene(app, gameId) {
     },
     get game() { return g; },
     edges: ['#1a1829', '#24304e'],
+    get tapOnly() { return pause.busy; }, // on the pause button and its menu a little slide is a tap
     onDown(e) { if (!pause.down(e)) steps.down(); },
     onMove(e) { if (!pause.busy) steps.move(e); },
     onSwipe(e) { if (!pause.busy) steps.swipe(e); },

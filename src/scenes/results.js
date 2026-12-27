@@ -24,6 +24,7 @@ export function stickerLine(ids, t) {
 export function createResults(app) {
   let r, t = 0;
   return {
+    menu: true,
     // AJ comforts you after a lost game; with a record, a sticker or the challenge done, L cheers as always
     get host() { return r.lost && !r.result.isRecord && !r.dailyDone && !(r.newStickers || []).length ? 'AJ' : 'L'; },
     edges: ['#3c3c53', '#1a1a2f'],

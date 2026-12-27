@@ -2,7 +2,7 @@
 import { W } from '../engine/screen.js';
 import { drawText } from '../engine/font.js';
 import { T } from '../data/text.js';
-import { PAGES, PAGE_BTN, pageGames, pageRow, drawPageButton, divider } from './pages.js';
+import { PAGE_BTN, pageGames, pageRow, turnPage, drawPageButton, divider } from './pages.js';
 import { BACK, backButton, hit, button, centerText } from './ui.js';
 import { designCount } from './kidMenu.js';
 import { drawMenuBg } from '../art/backgrounds.js';
@@ -12,6 +12,8 @@ const COL = { D: '#f4f4f0', AJ: '#f28cb8', L: '#f8d84a' };
 export function createScoreboard(app) {
   let t = 0, page = 0;
   return {
+    menu: true,
+    get page() { return page; },
     back: T.back,
     edges: ['#3c3c53', '#1a1a2f'],
     enter() { t = 0; page = 0; },
@@ -36,6 +38,6 @@ export function createScoreboard(app) {
         });
       });
     },
-    onTap({ x, y }) { if (hit(BACK, x, y)) { app.sound.play('tap'); app.goTo('home'); } else if (hit(PAGE_BTN, x, y)) { app.sound.play('tap'); page = (page + 1) % PAGES; } },
+    onTap({ x, y }) { if (hit(BACK, x, y)) { app.sound.play('tap'); app.goTo('home'); } else if (hit(PAGE_BTN, x, y)) { app.sound.play('tap'); page = turnPage(page, x); } },
   };
 }

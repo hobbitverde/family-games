@@ -34,7 +34,7 @@ export function bubble(ctx, text, tailX, bottom, maxChars = 22, tailTo = null) {
 }
 
 // Top left on every menu. The label says where it goes.
-export const BACK = { x: 2, y: 2, w: 46, h: 14 };
+export const BACK = { x: 1, y: 2, w: 48, h: 14 };
 export function backButton(ctx, label) { button(ctx, BACK, label, { fill: '#ffffff' }); }
 
 export function drawBig(ctx, sprite, x, y, scale, opts) {

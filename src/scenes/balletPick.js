@@ -14,6 +14,7 @@ export const DOT = (i) => ({ x: 6 + i * 27, y: 186, w: 24, h: 24 });
 export function createBalletPick(app) {
   let t = 0, gameId, player, tutorial, note = null, noteT = 0;
   return {
+    menu: true,
     back: T.atras,
     get note() { return note; },
     edges: ['#b3588b', '#622b51'],

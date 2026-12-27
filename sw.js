@@ -1,5 +1,5 @@
 // Offline cache: every file the game needs. Bump VERSION when files change.
-const VERSION = 'fg-v43';
+const VERSION = 'fg-v45';
 const FILES = [
     './',
     './index.html',

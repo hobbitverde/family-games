@@ -2,6 +2,7 @@
 import { toLogical } from './screen.js';
 
 export const SWIPE_MIN = 12;
+const OTHER_TAP_MS = 500; // longer is a hand holding the phone
 
 export function classify(start, end) {
   const dx = end.x - start.x, dy = end.y - start.y;
@@ -36,10 +37,23 @@ export function attachInput(canvas, getScale, onEvent, onFirstTouch = () => {}, 
     return { ...p, t: performance.now() };
   };
   // Two thumbs: the newest finger is the one that counts; the older one can't bend its gesture.
-  let active = null;
+  // If the older one was a quick, still tap it is sent too, marked `other` (see scenes.js: for menus only).
+  let active = null, first = null;
+  const older = new Map(), still = (f, p) => Math.hypot(p.x - f.x, p.y - f.y) < SWIPE_MIN;
   const mine = (e) => e.pointerId === active;
-  area.addEventListener('pointerdown', (e) => { e.preventDefault(); onFirstTouch(); active = e.pointerId; g.down(pt(e)); });
-  area.addEventListener('pointermove', (e) => { if (mine(e)) g.move(pt(e)); });
-  area.addEventListener('pointerup', (e) => { if (mine(e)) { active = null; g.up(pt(e)); } });
-  area.addEventListener('pointercancel', (e) => { if (mine(e)) { active = null; g.cancel(); } });
+  area.addEventListener('pointerdown', (e) => { e.preventDefault(); onFirstTouch();
+    if (active !== null && active !== e.pointerId) older.set(active, first);
+    older.delete(e.pointerId); active = e.pointerId; first = pt(e); g.down(first);
+  });
+  area.addEventListener('pointermove', (e) => {
+    const p = pt(e), f = mine(e) ? first : older.get(e.pointerId);
+    if (f && !still(f, p)) f.moved = true;
+    if (mine(e)) g.move(p);
+  });
+  area.addEventListener('pointerup', (e) => {
+    if (mine(e)) { active = null; g.up(pt(e)); return; }
+    const f = older.get(e.pointerId), p = pt(e); older.delete(e.pointerId);
+    if (f && !f.moved && still(f, p) && p.t - f.t < OTHER_TAP_MS) onEvent({ type: 'tap', x: f.x, y: f.y, other: true, held: p.t - f.t });
+  });
+  area.addEventListener('pointercancel', (e) => { older.delete(e.pointerId); if (mine(e)) { active = null; g.cancel(); } });
 }
