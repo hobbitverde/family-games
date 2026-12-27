@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../src/games/index.js';
-import { pickLine, L_LINES, DAD_LINES, MOM_LINES, PEOPLE, BASE, FAMILY_SCALE, BUBBLE_BOTTOM, RETO_BOX, personRect, createHome } from '../src/scenes/home.js';
+import { pickLine, L_LINES, DAD_LINES, MOM_LINES, D_LINES, AJ_LINES, PEOPLE, BASE, KID_SCALE, STREET, HINT_Y, KID_BUBBLE, PARENT_BUBBLE, RETO_BOX, SCORES_BTN, STICKERS_BTN, kidButton, personRect, createHome } from '../src/scenes/home.js';
 import { createProgress } from '../src/core/progress.js';
 import { SPRITES } from '../src/art/sprites.js';
 import { installFakeDocument, fakeCtx } from './fakeCanvas.js';
+import { MUTE_RECT } from '../src/scenes/ui.js';
+import { W, H } from '../src/engine/screen.js';
 import { T } from '../src/data/text.js';
 import { GLYPHS, wrap, textWidth } from '../src/engine/font.js';
 
@@ -48,27 +50,47 @@ test('one-line game hints fit the 144px screen', () => {
 
 // ---- the family on the street ----
 installFakeDocument();
-function openHome() {
+function openHome(before = () => {}) {
   const log = { went: [], played: [] };
-  const app = { sound: { play: (n) => log.played.push(n), toggleMute() {} }, progress: createProgress(null), goTo: (...a) => log.went.push(a) };
+  const app = { sound: { play: (n) => log.played.push(n), toggleMute() {} }, progress: createProgress(null), goTo: (...a) => log.went.push(a) }; before(app.progress);
   const s = createHome(app); s.enter(); return { s, log };
 }
 const rects = PEOPLE.map((p) => personRect(p));
 
-test('the family is big, on screen and apart', () => {
-  assert.equal(FAMILY_SCALE, 1.5); assert.deepEqual(PEOPLE.map((p) => p.x), [6, 33, 60, 87, 114]);
-  rects.forEach((r, i) => {
-    assert.ok(r.x >= 0 && r.x + r.w <= 144 && r.y + r.h <= 224, PEOPLE[i].id);
-    assert.ok(r.w >= 24 && r.h >= 33); if (i) assert.ok(r.x >= rects[i - 1].x + rects[i - 1].w, PEOPLE[i].id);
+const apart = (a, b) => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+const KIDS = PEOPLE.filter((p) => p.sprite), PARENTS = PEOPLE.filter((p) => !p.sprite);
+
+test('everything you can tap is on screen, big enough and apart', () => {
+  const all = [...rects, RETO_BOX, SCORES_BTN, STICKERS_BTN, MUTE_RECT];
+  all.forEach((a, i) => {
+    assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= W && a.y + a.h <= H && a.w >= 20 && a.h >= 18, `${i}`);
+    all.slice(i + 1).forEach((b, j) => assert.ok(apart(a, b), `${i} and ${i + 1 + j}`));
   });
+});
+test('the kids stand out: twice the size of their parents, each on a button inside their touch area', () => {
   const { s } = openHome(), c = fakeCtx(), scales = []; c.scale = (x) => scales.push(x); s.draw(c);
-  assert.equal(scales.filter((x) => x === 1.5).length, 5);
+  assert.equal(KID_SCALE, 2); assert.equal(scales.filter((x) => x === 1).length, PARENTS.length);
+  for (const p of KIDS) {
+    const b = kidButton(p), r = personRect(p); assert.ok(b.x >= r.x && b.x + b.w <= r.x + r.w && b.y + b.h <= r.y + r.h);
+    assert.ok(T['th_' + p.id] && textWidth(T['th_' + p.id]) <= b.w - 3, p.id);
+  }
+});
+test('nobody has played yet: the hint stays, a hand points, and nothing else asks for attention', () => {
+  const { s, log } = openHome(); assert.equal(s.fresh, true);
+  for (let t = 0; t < 30000; t += 16) { s.update(16); assert.equal(s.saying, null); assert.equal(s.carX, null); }
+  s.draw(fakeCtx()); s.onTap({ x: RETO_BOX.x + 10, y: RETO_BOX.y + 5 }); assert.deepEqual(log.went, []);
+});
+test('once anybody has played, L talks and the challenge is there', () => {
+  for (const play of [(p) => p.markTutorial('beam', 'AJ'), (p) => p.award('L', 'x'), (p) => p.addTotals('D', { goals: 1 }), (p) => p.saveDesign({})]) {
+    const progress = createProgress(null); assert.ok(!progress.started()); play(progress); assert.ok(progress.started());
+    const s = createHome({ sound: { play() {} }, progress, goTo() {} }); s.enter(); assert.equal(s.fresh, false); assert.equal(s.saying.who, 'L');
+  }
 });
 
 test('a tap on a kid, high, low or on the name, opens that kid; parents only talk', () => {
   PEOPLE.forEach((p, i) => {
-    const r = rects[i]; for (const y of [r.y + 1, r.y + r.h / 2, BASE + 8]) {
-      if (!p.sprite && y > BASE + 3) continue;
+    const r = rects[i]; for (const y of [r.y + 1, r.y + r.h / 2, BASE + 20]) {
+      if (!p.sprite && y > STREET) continue;
       const { s, log } = openHome(); s.onTap({ x: r.x + r.w / 2, y }); for (let t = 0; t < 6000; t += 16) if (!log.went.length) s.update(16);
       assert.deepEqual(log.went, p.sprite ? [['kidMenu', { kid: p.id }]] : [], `${p.id} at ${y}`);
       if (!p.sprite) assert.equal(log.played.length, 1, p.id);
@@ -82,15 +104,17 @@ test('Dad says all of his lines, not only the first', () => {
   assert.equal(DAD_LINES.length, 3); assert.equal(new Set(shots).size, 3);
 });
 
-test('speech bubbles sit between the challenge box and the heads', () => {
-  const tallest = Math.min(...PEOPLE.map((p) => BASE - SPRITES[p.sprite || p.id].h * FAMILY_SCALE)) - 1;
-  assert.ok(BUBBLE_BOTTOM <= tallest);
-  for (const l of [...L_LINES, ...DAD_LINES, ...MOM_LINES, T.retoAsk]) assert.ok(BUBBLE_BOTTOM - (wrap(l, 22).length * 9 + 5) - 4 > RETO_BOX.y + RETO_BOX.h, l);
+test('speech bubbles fit under the challenge, above whoever talks', () => {
+  const height = (l) => wrap(l, 22).length * 9 + 9, top = (p) => (p.sprite ? BASE : STREET) - SPRITES[p.sprite || p.id].h * (p.sprite ? KID_SCALE : 1);
+  for (const p of KIDS) assert.ok(KID_BUBBLE <= top(p), p.id); for (const p of PARENTS) assert.ok(PARENT_BUBBLE <= top(p), p.id);
+  for (const l of [...L_LINES, ...D_LINES, ...AJ_LINES, T.retoAsk]) assert.ok(KID_BUBBLE - height(l) > RETO_BOX.y + RETO_BOX.h, l);
+  for (const l of [...DAD_LINES, ...MOM_LINES]) assert.ok(PARENT_BUBBLE - height(l) > RETO_BOX.y + RETO_BOX.h, l);
+  assert.ok(HINT_Y + 10 <= Math.min(...KIDS.map(top)) && textWidth(T.tapKid) <= W - 4);
 });
 
 test("a kid standing in front of Mom's car gets the tap", () => {
-  const { s, log } = openHome(); let shown = 0;
-  for (let t = 0; t < 12000 && !shown; t += 16) { s.update(16); if (s.carX !== null && s.carX < 70 && s.carX > 55) shown = 1; }
-  assert.ok(shown); s.onTap({ x: 70, y: 190 }); for (let t = 0; t < 6000 && !log.went.length; t += 16) s.update(16);
+  const { s, log } = openHome((p) => p.markTutorial('penalty', 'D')); let shown = 0;
+  for (let t = 0; t < 12000 && !shown; t += 16) { s.update(16); if (s.carX !== null && s.carX < 25 && s.carX > 10) shown = 1; }
+  assert.ok(shown); s.onTap({ x: 25, y: 128 }); for (let t = 0; t < 6000 && !log.went.length; t += 16) s.update(16);
   assert.deepEqual(log.went, [['kidMenu', { kid: 'D' }]]);
 });

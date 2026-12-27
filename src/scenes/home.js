@@ -1,10 +1,11 @@
-// Home: the whole family on the street. L hosts, Mom drives, Dad is on his phone.
+// Home: the kids stand in front, each on a big button that opens their games. Mom and Dad are by the house.
+// Until somebody has played, a hand shows where to tap and nothing else asks for attention.
 import { W, H } from '../engine/screen.js';
 import { drawText } from '../engine/font.js';
 import { SPRITES, drawSprite } from '../art/sprites.js';
 import { T } from '../data/text.js';
 import { gameById } from '../games/index.js';
-import { hit, button, bubble, drawBig, speaker, MUTE_RECT, outfitSprite } from './ui.js';
+import { hit, button, bubble, drawBig, speaker, strip, MUTE_RECT, outfitSprite } from './ui.js';
 import { openGame } from './start.js';
 import { drawHomeBg } from '../art/backgrounds.js';
 import { drawShadow, breath } from '../art/fx.js';
@@ -37,28 +38,33 @@ export function pickLine(lines, rng = Math.random, prev = null) {
   return l;
 }
 
-// Today's challenge: its game, the task, stars. Tapping it opens that game.
-export const RETO_BOX = { x: 0, y: 40, w: 122, h: 28 };
+// Today's challenge, once somebody has played. Tapping it opens that game.
+export const RETO_BOX = { x: 8, y: 19, w: 128, h: 24 };
 export const retoTitle = (c) => `${T.reto}: ${T['ts_' + c.gameId] || T[gameById(c.gameId).titleKey]}`;
 
-export const BASE = 206, FAMILY_SCALE = 1.5, BUBBLE_BOTTOM = 144;
+export const BASE = 206, KID_SCALE = 2;                 // where the kids stand
+export const STREET = 113, HINT_Y = 116;                // where Mom and Dad stand; the line that says what to do
+export const KID_BUBBLE = 126, PARENT_BUBBLE = 74;      // lowest point of a speech bubble
 export const PEOPLE = [
-  { id: 'dad', x: 6 }, { id: 'mom', x: 33 }, { id: 'D', sprite: 'd', x: 60 },
-  { id: 'AJ', sprite: 'aj', x: 87 }, { id: 'L', sprite: 'l', x: 114 },
+  { id: 'dad', cx: 93 }, { id: 'mom', cx: 115 },
+  { id: 'D', sprite: 'd', cx: 25 }, { id: 'AJ', sprite: 'aj', cx: 72 }, { id: 'L', sprite: 'l', cx: 119 },
 ];
-const sizeOf = (p) => { const s = SPRITES[p.sprite || p.id]; return { w: s.w * FAMILY_SCALE, h: s.h * FAMILY_SCALE }; };
-const centerOf = (p) => Math.round(p.x + sizeOf(p).w / 2);
-// touch area: the person, and a kid's name tag below
-export const personRect = (p) => { const { w, h } = sizeOf(p); return { x: p.x - 3, y: BASE - h - 3, w: w + 6, h: h + (p.sprite ? 18 : 6) }; };
+const KIDS = PEOPLE.filter((p) => p.sprite);
+const scaleOf = (p) => (p.sprite ? KID_SCALE : 1), feetOf = (p) => (p.sprite ? BASE : STREET);
+const sizeOf = (p) => { const s = SPRITES[p.sprite || p.id], k = scaleOf(p); return { w: s.w * k, h: s.h * k }; };
+const headOf = (p) => feetOf(p) - sizeOf(p).h;
+export const kidButton = (p) => ({ x: p.cx - 22, y: BASE, w: 44, h: 27 });
+// touch area: a parent's body; for a kid the whole column, button included
+export const personRect = (p) => { if (p.sprite) return { x: p.cx - 23, y: 127, w: 46, h: 106 }; const { w, h } = sizeOf(p); return { x: p.cx - w / 2 - 4, y: STREET - h - 3, w: w + 8, h: h + 6 }; };
 // the person under the finger; where two areas meet, the nearest one
-const personAt = (x, y) => PEOPLE.filter((p) => hit(personRect(p), x, y)).sort((a, b) => Math.abs(centerOf(a) - x) - Math.abs(centerOf(b) - x))[0];
+const personAt = (x, y) => PEOPLE.filter((p) => hit(personRect(p), x, y)).sort((a, b) => Math.abs(a.cx - x) - Math.abs(b.cx - x))[0];
+const CAR_Y = 116, HAND_MS = 1500;                      // the hand stays this long with each kid
 const DROP_SPEED = 0.3, DROP_WAIT = 200; // Mom hurries: a picked kid is never kept waiting
-const SCORES_BTN = { x: 10, y: 224, w: 60, h: 18 };
-const STICKERS_BTN = { x: 74, y: 224, w: 60, h: 18 };
+export const SCORES_BTN = { x: 10, y: 236, w: 60, h: 18 }, STICKERS_BTN = { x: 74, y: 236, w: 60, h: 18 };
 
 export function createHome(app) {
   let t = 0, say = null, lastL = null, nextLine = 0, dadUp = 0;
-  let car = null, nextCar = 4000, hearts = [], drop = null;
+  let car = null, nextCar = 4000, hearts = [], drop = null, fresh = false;
 
   const spriteOf = (p) => (p.id === 'dad' ? (dadUp > 0 ? 'dad_phone_up' : 'dad') : p.id === 'mom' ? 'mom'
     : p.id === 'L' && say && say.who === 'L' && Math.floor(t / 180) % 2 ? 'l_talk' : p.sprite);
@@ -68,23 +74,25 @@ export function createHome(app) {
     get saying() { return say; },
     menu: true,
     get chosen() { return drop ? drop.kid : null; },
+    get fresh() { return fresh; },
     get carX() { return car ? car.x : null; },
     edges: ['#3d7fd6', '#4fae46'],
     enter() {
-      t = 0; drop = null; lastL = L_LINES[0]; nextLine = 5000;
+      t = 0; drop = null; say = null; car = null; nextCar = 4000; lastL = L_LINES[0]; nextLine = 5000;
+      fresh = !!app.progress && !app.progress.started();
       const day = app.progress && app.progress.daily();
-      talk('L', day && !day.done ? T.retoAsk : L_LINES[0]);
+      if (!fresh) talk('L', day && !day.done ? T.retoAsk : L_LINES[0]);
     },
     update(dt) {
       t += dt; dadUp = Math.max(0, dadUp - dt);
       if (say && t > say.until) say = null;
-      if (t > nextLine && !say) {
+      if (!fresh && t > nextLine && !say) {
         const who = pickSpeaker();
         if (who === 'L') { lastL = pickLine(L_LINES, Math.random, lastL); talk('L', lastL); } else talk(who, pickLine(KID_LINES[who]));
         nextLine = t + 6000;
       }
       hearts = hearts.filter((h) => (h.life -= dt) > 0).map((h) => ({ ...h, y: h.y - dt * 0.03 }));
-      if (!car && t > nextCar) car = { x: W, speed: 0.06 };
+      if (!fresh && !car && t > nextCar) car = { x: W, speed: 0.06 };
       if (car) {
         if (drop) {
           const target = drop.x - SPRITES.car.w / 2;
@@ -98,41 +106,35 @@ export function createHome(app) {
     },
     draw(ctx) {
       drawHomeBg(ctx, t);
-      if (car) drawSprite(ctx, SPRITES.car, car.x, 184);
-      // the family
-      PEOPLE.forEach((p, i) => {
-        const { w, h } = sizeOf(p);
-        drawShadow(ctx, p.x + w / 2, BASE, w);
-        const hop = drop && drop.kid === p.id ? -Math.abs(Math.sin((t - drop.at) / 90)) * 6 : breath(t, i * 270); // the picked kid jumps
-        drawBig(ctx, p.id === 'AJ' ? outfitSprite(app, 'AJ') : SPRITES[spriteOf(p)], p.x, BASE - h + hop, FAMILY_SCALE);
+      ctx.fillStyle = 'rgba(26,20,32,0.8)'; ctx.fillRect(0, 0, W, 15);
+      drawText(ctx, T.title, W / 2 - 10, 4, '#f8d84a', { align: 'center' });
+      speaker(ctx, 128, 1, app.sound.muted);
+      if (app.progress && !fresh) drawReto(ctx, app.progress.daily());
+      PEOPLE.filter((p) => !p.sprite).forEach((p, i) => drawPerson(ctx, p, breath(t, i * 270)));
+      const speaking = say && PEOPLE.find((q) => q.id === say.who);
+      // a kid's bubble, or the car driving by, takes the place of the hint
+      if (!car && !drop && !(speaking && speaking.sprite)) strip(ctx, T.tapKid, HINT_Y, '#f8d84a');
+      if (car) drawSprite(ctx, SPRITES.car, car.x, CAR_Y);
+      const shown = fresh && !drop ? Math.floor(t / HAND_MS) % KIDS.length : -1, beat = t % HAND_MS;
+      KIDS.forEach((p, i) => {
+        // the picked kid jumps; so does the one the hand is showing
+        const hop = drop && drop.kid === p.id ? -Math.abs(Math.sin((t - drop.at) / 90)) * 6 : i === shown && beat > 500 && beat < 900 ? -Math.sin((beat - 500) / 400 * Math.PI) * 4 : breath(t, 540 + i * 270);
+        drawPerson(ctx, p, hop);
+        const b = kidButton(p), on = drop && drop.kid === p.id;
+        button(ctx, b, '', { fill: on ? '#ffffff' : '#f8d84a' });
+        ctx.save(); ctx.translate(p.cx, b.y); ctx.scale(2, 2); drawText(ctx, p.id, 0, 0, '#1a1420', { align: 'center' }); ctx.restore();
+        drawText(ctx, T['th_' + p.id], p.cx, b.y + 16, '#1a1420', { align: 'center' });
       });
-      for (const p of PEOPLE) if (p.sprite) {
-        const x = centerOf(p), on = drop && drop.kid === p.id; ctx.fillStyle = on ? '#f8d84a' : '#1a1420'; ctx.fillRect(x - 7, BASE + 3, 14, 9);
-        drawText(ctx, p.id, x, BASE + 4, on ? '#1a1420' : '#f8d84a', { align: 'center' });
-      }
       for (const h of hearts) drawSprite(ctx, SPRITES.heart, h.x, h.y);
-      // title + hint
-      ctx.fillStyle = 'rgba(26,20,32,0.8)'; ctx.fillRect(0, 4, W, 35);
-      drawText(ctx, T.title, W / 2, 7, '#f8d84a', { align: 'center' });
-      drawText(ctx, T.tapKid, W / 2, 18, '#ffffff', { align: 'center' });
-      drawText(ctx, T.tapKid2, W / 2, 28, '#ffffff', { align: 'center' });
-      speaker(ctx, 128, 45, app.sound.muted);
-      if (say) { const p = PEOPLE.find((q) => q.id === say.who); bubble(ctx, say.text, centerOf(p), BUBBLE_BOTTOM, 22, BASE - sizeOf(p).h - 2); }
-      button(ctx, SCORES_BTN, '★ ' + T.scores);
-      button(ctx, STICKERS_BTN, T.stickers, { fill: '#f28cb8' });
-      // daily family challenge
-      if (app.progress) {
-        const day = app.progress.daily();
-        ctx.fillStyle = 'rgba(26,20,32,0.8)'; ctx.fillRect(RETO_BOX.x, RETO_BOX.y, RETO_BOX.w, RETO_BOX.h);
-        drawText(ctx, day.done ? T.retoDone : retoTitle(day.challenge), 3, RETO_BOX.y + 2, day.done ? '#7be07b' : '#ffffff');
-        drawText(ctx, T[day.challenge.textKey], 3, RETO_BOX.y + 11, '#ffffff');
-        drawText(ctx, `★ ${day.stars}   ${day.streak} ${T.dias}`, 3, RETO_BOX.y + 20, '#f8d84a');
-      }
+      button(ctx, SCORES_BTN, T.scores, { fill: '#ffffff' });
+      button(ctx, STICKERS_BTN, T.stickers, { fill: '#ffffff' });
+      if (shown >= 0) drawBig(ctx, SPRITES.hand, Math.min(W - 19, KIDS[shown].cx + 8), beat > 400 && beat < 800 ? 180 : 186, 2);
+      if (speaking) bubble(ctx, say.text, speaking.cx, speaking.sprite ? KID_BUBBLE : PARENT_BUBBLE, 22, headOf(speaking) - 2);
     },
     onTap({ x, y }) {
       if (app.sound.once) app.sound.once('jingle');
-      if (hit({ ...MUTE_RECT, y: 41 }, x, y)) { app.sound.toggleMute(); app.sound.play('tap'); return; }
-      if (app.progress && hit(RETO_BOX, x, y)) { app.sound.play('tap'); openGame(app, app.progress.daily().challenge.gameId); return; }
+      if (hit(MUTE_RECT, x, y)) { app.sound.toggleMute(); app.sound.play('tap'); return; }
+      if (app.progress && !fresh && hit(RETO_BOX, x, y)) { app.sound.play('tap'); openGame(app, app.progress.daily().challenge.gameId, 'home'); return; }
       if (hit(SCORES_BTN, x, y)) { app.sound.play('tap'); app.goTo('scoreboard'); return; }
       if (hit(STICKERS_BTN, x, y)) { app.sound.play('tap'); app.goTo('stickers'); return; }
       const p = personAt(x, y);
@@ -141,17 +143,30 @@ export function createHome(app) {
         if (p.id === 'dad') { dadUp = 2500; talk('dad', pickLine(DAD_LINES), 2500); app.sound.play('tap'); return; }
         if (p.id === 'mom') { app.sound.play('beep_beep'); talk('mom', pickLine(MOM_LINES), 2500); return; }
         if (p.id === 'L') {
-          hearts.push({ x: centerOf(p) - 6 + Math.random() * 6, y: BASE - sizeOf(p).h - 4, life: 1500 });
+          hearts.push({ x: p.cx - 6 + Math.random() * 6, y: headOf(p) - 4, life: 1500 });
           lastL = pickLine(L_LINES, Math.random, lastL); talk('L', lastL);
         } else talk(p.id, pickLine(KID_LINES[p.id]));
         // Mom's car drops the kid off at their games.
         app.sound.play('beep_beep');
-        drop = { kid: p.id, x: centerOf(p), wait: DROP_WAIT, at: t };
+        drop = { kid: p.id, x: p.cx, wait: DROP_WAIT, at: t };
         if (!car) car = { x: W, speed: 0.06 };
         return;
       }
       // the car drives behind the family, so they come first
-      if (car && hit({ x: car.x, y: 184, w: 28, h: 14 }, x, y)) { app.sound.play('beep_beep'); talk('mom', pickLine(MOM_LINES), 2500); return; }
+      if (car && hit({ x: car.x, y: CAR_Y, w: 28, h: 14 }, x, y)) { app.sound.play('beep_beep'); talk('mom', pickLine(MOM_LINES), 2500); return; }
     },
   };
+
+  function drawPerson(ctx, p, dy) {
+    const { w, h } = sizeOf(p), feet = feetOf(p);
+    if (!p.sprite) drawShadow(ctx, p.cx, feet, w);
+    drawBig(ctx, p.id === 'AJ' ? outfitSprite(app, 'AJ') : SPRITES[spriteOf(p)], p.cx - w / 2, feet - h + dy, scaleOf(p));
+  }
+  function drawReto(ctx, day) {
+    const { x, y, w } = RETO_BOX;
+    button(ctx, RETO_BOX, '', { fill: day.done ? '#7be07b' : '#9ad8f8' });
+    drawText(ctx, day.done ? T.retoDone : retoTitle(day.challenge), x + 6, y + 3, '#1a1420');
+    drawText(ctx, day.done ? `${day.streak} ${T.dias}` : T[day.challenge.textKey], x + 6, y + 13, '#1a1420');
+    drawText(ctx, day.stars ? `★${day.stars}>` : '>', x + w - 6, y + 13, '#1a1420', { align: 'right' });
+  }
 }

@@ -73,7 +73,7 @@ test('home: you can change your mind, or tap again to go at once', () => {
 test('home: between two kids the nearest one is picked', () => {
   const app = makeApp(), s = createHome(app); s.enter();
   const c = (id) => { const r = personRect(PEOPLE.find((p) => p.id === id)); return r.x + r.w / 2; };
-  const border = (c('mom') + c('D')) / 2; s.onTap({ x: Math.ceil(border + 0.5), y: 180 }); assert.equal(s.chosen, 'D');
+  const border = (c('D') + c('AJ')) / 2; s.onTap({ x: Math.ceil(border + 0.5), y: 180 }); assert.equal(s.chosen, 'AJ');
 });
 
 function starter(load) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHome, D_LINES, AJ_LINES, PEOPLE, RETO_BOX, BUBBLE_BOTTOM, personRect, pickSpeaker } from '../src/scenes/home.js';
+import { createHome, D_LINES, AJ_LINES, PEOPLE, RETO_BOX, KID_BUBBLE, personRect, pickSpeaker } from '../src/scenes/home.js';
 import { createKidMenu, PICTURE } from '../src/scenes/kidMenu.js';
 import { T } from '../src/data/text.js';
 import { WORDS } from '../src/data/words.js';
@@ -14,7 +14,7 @@ test("D and AJ have their own phrases, and they fit a bubble", () => {
   assert.deepEqual([D_LINES, AJ_LINES], [['¡Guomperiguomguomp!'], ['¿Puedo un dulce?']]);
   for (const s of [...D_LINES, ...AJ_LINES]) {
     for (const ch of s) assert.ok(GLYPHS[ch], ch);
-    const l = wrap(s, 22); assert.ok(l.every((x) => textWidth(x) + 7 <= 140)); assert.ok(BUBBLE_BOTTOM - l.length * 9 - 9 > RETO_BOX.y + RETO_BOX.h);
+    const l = wrap(s, 22); assert.ok(l.every((x) => textWidth(x) + 7 <= 140)); assert.ok(KID_BUBBLE - l.length * 9 - 9 > RETO_BOX.y + RETO_BOX.h);
   }
 });
 
@@ -49,7 +49,7 @@ test('slow taps are fine, and D and AJ never get angry', () => {
 
 test('beam scores say Calificación, and the challenge fits its box', () => {
   assert.equal(T.mark, 'Calificación'); assert.equal(T.ch_beam8, 'Calificación 8');
-  assert.ok(3 + textWidth(T.ch_beam8) <= RETO_BOX.x + RETO_BOX.w);
+  assert.ok(textWidth(T.ch_beam8) <= RETO_BOX.w - 20);
   assert.ok(!Object.values(T).some((s) => /\bnota\b/i.test(s)));
 });
 test('the Spanish kite is a papalote', () => {

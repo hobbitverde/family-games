@@ -67,6 +67,8 @@ export function createProgress(storage, today = () => dateKey(new Date())) {
     setOutfit(player, id) { data.outfits[player] = id; save(); },
     tutorialSeen: (gameId, player) => (data.tutorials[player] || []).includes(gameId),
     markTutorial(gameId, player) { if (!api.tutorialSeen(gameId, player)) { (data.tutorials[player] ||= []).push(gameId); save(); } },
+    // has anyone played on this phone yet?
+    started: () => data.studio.list.length > 0 || PLAYERS.some((p) => data.tutorials[p].length || data.stickers[p].length || Object.keys(data.totals[p]).length),
     _data: () => data, _save: save,
     unlockedOutfits: (player) => [
       ...(OUTFITS[player] || []).filter((o) => api.stickers(player).length >= o.need),

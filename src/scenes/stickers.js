@@ -1,11 +1,11 @@
-// The sticker book: one page per kid, 4 stickers for each game, four games to a page.
+// The sticker book: a tab per kid, which opens on that kid's own games; 4 stickers for each game, four games to a page.
 // Tap a sticker, won or not, and a card says its name and how to win it.
 import { W, H } from '../engine/screen.js';
 import { drawText, wrap } from '../engine/font.js';
 import { SPRITES } from '../art/sprites.js';
 import { drawMenuBg } from '../art/backgrounds.js';
 import { T } from '../data/text.js';
-import { PAGE_BTN, pageGames, pageRow, turnPage, drawPageButton, divider } from './pages.js';
+import { PAGE_BTN, kidPage, pageGames, pageRow, turnPage, drawPageButton, divider } from './pages.js';
 import { STICKERS } from '../data/stickers.js';
 import { OUTFITS } from '../data/outfits.js';
 import { PLAYERS } from '../core/progress.js';
@@ -49,7 +49,7 @@ export function createStickerBook(app) {
     back: T.back,
     get open() { return open && open.id; },
     edges: ['#453c5f', '#1f1a36'],
-    enter(p = {}) { t = 0; page = 0; open = null; if (p.kid) who = p.kid; },
+    enter(p = {}) { t = 0; open = null; if (p.kid) who = p.kid; page = kidPage(who); },
     update(dt) { t += dt; },
     draw(ctx) {
       drawMenuBg(ctx, t, '#2a2048');
@@ -72,7 +72,7 @@ export function createStickerBook(app) {
       if (open) { open = null; app.sound.play('tap'); return; }
       if (hit(BACK, x, y)) { app.sound.play('tap'); app.goTo('home'); return; }
       if (hit(PAGE_BTN, x, y)) { app.sound.play('tap'); page = turnPage(page, x); return; }
-      PLAYERS.forEach((p, i) => { if (hit(TAB(i), x, y)) { who = p; app.sound.play('tap'); } });
+      PLAYERS.forEach((p, i) => { if (hit(TAB(i), x, y)) { who = p; page = kidPage(p); app.sound.play('tap'); } });
       pageGames(page).forEach((g, i) => STICKERS.filter((s) => s.gameId === g.id).forEach((s, j) => {
         if (hit(touchRect(slotRect(i, j)), x, y)) { open = s; app.sound.play('tap'); }
       }));

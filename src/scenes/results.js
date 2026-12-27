@@ -12,6 +12,8 @@ export const AGAIN = { x: 14, y: 194, w: 116, h: 24 };
 export const MORE = { x: 14, y: 222, w: 68, h: 24 }, HOME = { x: 86, y: 222, w: 44, h: 24 };
 export const stickerRect = (i, n) => ({ x: Math.round((W - (n * 28 - 4)) / 2) + i * 28, y: 93, w: 24, h: 24 });
 
+// The buttons come a moment later: a kid still tapping answers must not press one and miss the score.
+export const READY_MS = 1200;
 const NAME_MS = 1500;
 const known = (ids) => ids.map((id) => STICKERS.find((s) => s.id === id)).filter(Boolean);
 const turn = (list, t) => Math.floor(t / NAME_MS) % list.length;
@@ -53,11 +55,13 @@ export function createResults(app) {
         drawBig(ctx, SPRITES[s.icon], b.x + 3, b.y + 3 - (i === turn(stickers, t) ? Math.floor(t / 300) % 2 : 0), 2);
       });
       bubble(ctx, aj ? T.cheerLost : stickers.length ? stickerLine(r.newStickers, t) : r.result.isRecord ? T.cheerRecord : T.cheerNice, aj ? W / 2 : 76, aj ? 130 : 146);
+      if (t < READY_MS) return;
       button(ctx, AGAIN, T.again);
       button(ctx, MORE, T.more, { fill: '#9ad8f8' });
       button(ctx, HOME, T.home, { fill: '#ffffff' });
     },
     onTap({ x, y }) {
+      if (t < READY_MS) return;
       if (hit(AGAIN, x, y)) { app.sound.play('tap'); app.startGame(r.gameId, r.player); }
       else if (hit(MORE, x, y)) { app.sound.play('tap'); app.goTo('kidMenu', { kid: gameById(r.gameId).kid }); }
       else if (hit(HOME, x, y)) { app.sound.play('tap'); app.goTo('home'); }

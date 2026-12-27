@@ -8,6 +8,7 @@ import { designedSprite } from '../../art/family.js';
 import { drawTaller, drawMenuBg, TALLER_Y } from '../../art/backgrounds.js';
 import { createFx, drawShadow, breath } from '../../art/fx.js';
 import { BACK, backButton, button, centerText, drawBig, hit, rect } from '../../scenes/ui.js';
+import { goBack } from '../../scenes/start.js';
 import { COLORS, CUTS, EXTRAS, MAX_DESIGNS, PATTERNS, PIECES, START, cleanDesign, twoTone } from '../../data/clothes.js';
 import { patternAt } from '../../art/clothes.js';
 import { STICKERS } from '../../data/stickers.js';
@@ -34,7 +35,7 @@ const POSES = ['aj_smile', 'aj_turn', 'aj_jump', 'aj_arabesque', 'aj_dance_up', 
 const ON = '#f8d84a', OFF = '#fff6ee', LINE = '#1a1420';
 
 export function createScene(app, gameId) {
-  let g = createStudio(), view = 'edit', st = 0, vt = 0, since = 0, picked = null, sure = false, note = null, prize = null;
+  let g = createStudio(), view = 'edit', st = 0, vt = 0, since = 0, picked = null, sure = false, note = null, prize = null, from;
   const fx = createFx(), saved = () => (app.practice ? null : app.progress);
   const keep = () => { if (saved()) saved().setDraft(g.d, g.id); };
   const go = (v) => { view = v; vt = 0; since = 0; picked = null; sure = false; note = null; };
@@ -55,7 +56,8 @@ export function createScene(app, gameId) {
   const scene = {
     get game() { return g; }, get view() { return view; }, get picked() { return picked; }, get sure() { return sure; }, get note() { return note; },
     get edges() { return view === 'closet' ? ['#6f458b', '#381f51'] : ['#ffe9d6', '#5a2a7a']; },
-    enter() {
+    enter(p) {
+      from = p && p.from;
       const draft = saved() && saved().draft();
       fresh(draft ? draft.d : START, draft ? draft.id : null); go('edit'); st = 0; prize = null;
     },
@@ -115,8 +117,8 @@ export function createScene(app, gameId) {
 
   function tapEdit(x, y) {
     if (!app.practice) {
-      if (hit(BACK, x, y)) { tap(); app.goTo('kidMenu', { kid: 'AJ' }); return; }
-      if (hit(HELP, x, y)) { tap(); app.startGame(gameId, 'AJ', { tutorial: true }); return; }
+      if (hit(BACK, x, y)) { tap(); goBack(app, gameId, from); return; }
+      if (hit(HELP, x, y)) { tap(); app.startGame(gameId, 'AJ', { tutorial: true, ...(from ? { from } : {}) }); return; }
       if (hit(CLOSET_BTN, x, y)) { tap(); go('closet'); return; }
       if (hit(DONE, x, y)) { finish(); return; }
     }

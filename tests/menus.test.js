@@ -10,12 +10,12 @@ import { textWidth } from '../src/engine/font.js';
 import { W, H } from '../src/engine/screen.js';
 import { BACK } from '../src/scenes/ui.js';
 import { createHome, RETO_BOX, retoTitle, L_LINES } from '../src/scenes/home.js';
-import { createKidMenu, gameRect, KID_DOT, NAME_Y, PICTURE } from '../src/scenes/kidMenu.js';
+import { createKidMenu, gameRect, KID_DOT, menuTitle, NAME_Y, PICTURE } from '../src/scenes/kidMenu.js';
 import { createPlayerPick } from '../src/scenes/playerPick.js';
 import { createBalletPick, DOT } from '../src/scenes/balletPick.js';
 import { createScoreboard } from '../src/scenes/scoreboard.js';
 import { createStickerBook } from '../src/scenes/stickers.js';
-import { createResults, AGAIN, MORE, HOME, stickerRect } from '../src/scenes/results.js';
+import { createResults, AGAIN, MORE, HOME, READY_MS, stickerRect } from '../src/scenes/results.js';
 import { createProgress, PLAYERS } from '../src/core/progress.js';
 import { createScores } from '../src/core/scores.js';
 
@@ -31,13 +31,13 @@ const paint = (s) => { const c = paintCtx(); s.draw(c); return c.rects; };
 
 test('the challenge names its game, fits its box, and opens that game', () => {
   for (const c of CHALLENGES) {
-    assert.ok(textWidth(retoTitle(c)) <= RETO_BOX.w - 3, retoTitle(c)); assert.ok(textWidth(T[c.textKey]) <= RETO_BOX.w - 3, c.id);
+    assert.ok(textWidth(retoTitle(c)) <= RETO_BOX.w - 12, retoTitle(c)); assert.ok(textWidth(T[c.textKey]) + textWidth('★999>') <= RETO_BOX.w - 12, c.id);
     for (const done of [false, true]) {
-      const app = makeApp(); app.progress.daily = () => ({ challenge: c, done, streak: 0, stars: 0 });
-      const s = createHome(app); s.enter(); s.draw(paintCtx()); s.onTap(mid(RETO_BOX)); assert.deepEqual(app.log.went, [c.gameId === 'taller' ? ['taller', 'AJ'] : ['playerPick', { gameId: c.gameId }]]);
+      const app = makeApp(); app.progress.markTutorial('beam', 'AJ'); app.progress.daily = () => ({ challenge: c, done, streak: 0, stars: 0 });
+      const s = createHome(app); s.enter(); s.draw(paintCtx()); s.onTap(mid(RETO_BOX)); assert.deepEqual(app.log.went, [c.gameId === 'taller' ? ['taller', 'AJ', { from: 'home' }] : ['playerPick', { gameId: c.gameId, from: 'home' }]]);
     }
   }
-  const app = makeApp(), s = createHome(app); s.enter(); s.onTap({ x: 134, y: 51 }); assert.equal(app.log.mutes, 1); assert.deepEqual(app.log.went, []);
+  const app = makeApp(), s = createHome(app); s.enter(); s.onTap({ x: 134, y: 8 }); assert.equal(app.log.mutes, 1); assert.deepEqual(app.log.went, []);
   for (const l of [T.retoAsk, ...L_LINES]) { assert.ok(!l.includes('!!'), l); for (const part of l.split(/[.!?]\s/)) assert.ok(part.split('¡').length <= 2, l); }
 });
 
@@ -57,7 +57,7 @@ test('results: again, more games, home; stickers all in view', () => {
   for (let n = 1; n <= 4; n++) { const r = Array.from({ length: n }, (_, i) => stickerRect(i, n)); r.forEach((a, i) => { assert.ok(inside(a)); assert.equal(a.y, 93); assert.ok(apart(a, bubble)); r.slice(i + 1).forEach((b) => assert.ok(apart(a, b))); }); }
   for (const g of GAMES) {
     const app = makeApp(), s = createResults(app), mine = STICKERS.filter((x) => x.gameId === g.id).map((x) => x.id);
-    s.enter({ gameId: g.id, player: 'AJ', score: 5, newStickers: mine, dailyDone: true }); s.draw(paintCtx());
+    s.enter({ gameId: g.id, player: 'AJ', score: 5, newStickers: mine, dailyDone: true }); s.draw(paintCtx()); s.update(READY_MS); s.draw(paintCtx());
     s.onTap(mid(MORE)); s.onTap(mid(HOME)); s.onTap(mid(AGAIN));
     assert.deepEqual(app.log.went, [['kidMenu', { kid: g.kid }], ['home'], [g.id, 'AJ']]);
   }
@@ -78,7 +78,7 @@ test('outfits on every kid menu: locks say what is missing, open ones are worn',
   b.onTap(mid(DOT(1))); assert.equal(app.progress.outfit('L'), 'lilac');
 });
 
-test("the name is above every kid's head", () => { assert.ok(NAME_Y >= 0 && NAME_Y + 14 <= 136 - 38 * 3 - 1); assert.ok(gameById('ballet')); });
+test("whose games these are: beside the back button, above every kid's head", () => { assert.ok(NAME_Y >= 0 && NAME_Y + 7 <= 136 - 38 * 3 - 1); for (const k of PLAYERS) assert.ok(textWidth(menuTitle(k)) <= W - BACK.x - BACK.w - 4, k); assert.ok(gameById('ballet')); });
 
 test('after a lost game AJ says no pasa nada; with something to celebrate, or a game you cannot lose, L cheers', async () => {
   const { isLost } = await import('../src/data/lost.js');

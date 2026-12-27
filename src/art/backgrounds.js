@@ -45,18 +45,21 @@ function grass(ctx, y0, y1, base = '#4fae46') {
   for (let i = 0; i < 160; i++) { const x = (i * 97) % W2, y = y0 + 4 + ((i * 53) % (y1 - y0 - 8)); ctx.fillStyle = i % 3 ? '#3f9638' : '#6cc45a'; ctx.fillRect(x, y, 2, 3); }
 }
 
+const STREET_UP = 136;
+// The house and the road are at the back; the grass in front is where the kids stand.
 export function drawHomeBg(ctx, t) {
   fine(ctx, () => {
     layer(ctx, 'home-sky', (ctx) => {
-    gradient(ctx, 0, 360, '#3d7fd6', '#bfe6ff');
-    sun(ctx, 214, 96);
+    gradient(ctx, 0, 230, '#3d7fd6', '#bfe6ff');
+    sun(ctx, 240, 116);
     });
-    cloud(ctx, ((t / 45) % 380) - 60, 120, 1); cloud(ctx, ((t / 70 + 160) % 380) - 60, 70, 0.8); cloud(ctx, ((t / 90 + 290) % 380) - 60, 160, 0.7);
+    cloud(ctx, ((t / 45) % 380) - 60, 106, 1); cloud(ctx, ((t / 70 + 160) % 380) - 60, 70, 0.8); cloud(ctx, ((t / 90 + 290) % 380) - 60, 136, 0.7);
     layer(ctx, 'home-front', (ctx) => {
+    ctx.save(); ctx.translate(0, -STREET_UP);
     hills(ctx, 300, 14, 40, '#6aa8a0'); hills(ctx, 330, 9, 26, '#4f9a4f', 1);
     // house: roof tiles, bricks, lit windows, door
     ctx.fillStyle = '#f1dcb6'; ctx.fillRect(28, 244, 88, 112);
-    ctx.fillStyle = '#e0c597'; for (let y = 248; y < 356; y += 8) for (let x = 28 + ((y / 8) % 2) * 6; x < 116; x += 12) ctx.fillRect(x, y, 10, 1);
+    ctx.fillStyle = '#e0c597'; for (let y = 248; y < 356; y += 8) for (let x = 28 + ((y / 8) % 2) * 6; x < 116; x += 12) ctx.fillRect(x, y, Math.min(10, 116 - x), 1);
     ctx.fillStyle = '#c9b089'; ctx.fillRect(108, 244, 8, 112);
     for (let i = 0; i < 34; i++) { ctx.fillStyle = i % 4 < 2 ? '#c8323f' : '#a8262f'; ctx.fillRect(20 + i, 244 - i, 104 - i * 2, 1); }
     ctx.fillStyle = '#7e1a24'; for (let i = 4; i < 34; i += 6) ctx.fillRect(20 + i, 244 - i, 104 - i * 2, 1);
@@ -68,7 +71,8 @@ export function drawHomeBg(ctx, t) {
     // road
     ctx.fillStyle = '#7d7d8a'; ctx.fillRect(0, 356, W2, 44); ctx.fillStyle = '#6a6a76'; ctx.fillRect(0, 356, W2, 4); ctx.fillRect(0, 396, W2, 4);
     ctx.fillStyle = '#f4f4f0'; for (let x = 4; x < W2; x += 32) ctx.fillRect(x, 376, 16, 2);
-    grass(ctx, 400, H2);
+    ctx.restore();
+    grass(ctx, 400 - STREET_UP, 388); grass(ctx, 388, H2);
     for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 ? '#ffd0e4' : '#fff6a0'; ctx.fillRect((i * 71) % W2, 440 + (i * 37) % 60, 2, 2); }
     });
   });

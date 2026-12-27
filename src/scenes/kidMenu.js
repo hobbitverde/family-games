@@ -10,13 +10,14 @@ import { drawDots, tapDots, dotNote } from './outfitDots.js';
 import { drawMenuBg } from '../art/backgrounds.js';
 
 export const KID_STYLE = {
-  D: { bg: '#20203a', accent: '#f4f4f0', sprite: 'd', big: 'd_siuuu', edges: ['#3c3c53', '#1a1a2f'] },
-  AJ: { bg: '#5a2a7a', accent: '#f28cb8', sprite: 'aj', big: 'aj_smile', edges: ['#6f458b', '#381f51'] },
-  L: { bg: '#a8407a', accent: '#f8d84a', sprite: 'l', big: 'l_twirl', edges: ['#b3588b', '#622b51'] },
+  D: { bg: '#20203a', sprite: 'd', big: 'd_siuuu', edges: ['#3c3c53', '#1a1a2f'] },
+  AJ: { bg: '#5a2a7a', sprite: 'aj', big: 'aj_smile', edges: ['#6f458b', '#381f51'] },
+  L: { bg: '#a8407a', sprite: 'l', big: 'l_twirl', edges: ['#b3588b', '#622b51'] },
 };
+export const menuTitle = (kid) => `${T.gamesOf} ${kid}`;
 export const PICTURE = { x: 40, y: 20, w: 64, h: 128 };
 export const KID_DOT = (i) => ({ x: 116, y: 24 + i * 22, w: 20, h: 20 }); // outfits, beside the picture
-export const NAME_Y = 3, NOTE_MS = 2500;
+export const NAME_X = 96, NAME_Y = 6, NOTE_MS = 2500;
 // L's picture tapped this many times this fast: L has had enough
 const CROSS_TAPS = 4, CROSS_WINDOW = 2000, CROSS_MS = 2500;
 const KIND_FILL = { sport: '#f8d84a', homework: '#9ad8f8', fun: '#d8b8f8', create: '#f8b8d0' };
@@ -36,12 +37,15 @@ export function nextOutfit(list, current) {
 
 export function createKidMenu(app) {
   let kid = 'D', t = 0, games = [], note = null, noteT = 0, taps = [], crossT = 0;
-  // narrow button: the title may take two lines, the best score goes below
+  // narrow button: the picture, the title (one or two lines), the best score once there is one
   function gridButton(ctx, g, r) {
-    const cx = r.x + r.w / 2, lines = gridTitle(g), b = app.scores.best(g.id);
+    const cx = r.x + r.w / 2, lines = gridTitle(g), b = app.scores.best(g.id), pic = SPRITES[g.icon];
+    const score = g.studio && app.progress && designCount(app) || (b ? `${b.score} (${b.player})` : '');
+    const text = lines.length * 9 + (score ? 9 : 0), s = text > 18 ? 1.5 : 2; // three lines leave less room
     button(ctx, r, '', { fill: KIND_FILL[g.kind] });
-    lines.forEach((l, i) => drawText(ctx, l, cx, r.y + (lines.length > 1 ? 7 : 12) + i * 10, '#1a1420', { align: 'center' }));
-    drawText(ctx, g.studio && app.progress && designCount(app) || (b ? `${b.score} (${b.player})` : T[g.kind]), cx, r.y + 33, '#3c3450', { align: 'center' });
+    const h = pic.h * s, top = r.y + Math.round((r.h - h - 3 - text) / 2);
+    drawBig(ctx, pic, cx - pic.w * s / 2, top, s);
+    [...lines, score].filter(Boolean).forEach((l, i) => drawText(ctx, l, cx, top + h + 3 + i * 9, i < lines.length ? '#1a1420' : '#3c3450', { align: 'center' }));
   }
   return {
     menu: true,
@@ -63,7 +67,7 @@ export function createKidMenu(app) {
       if (app.progress) drawDots(ctx, app, kid, KID_DOT);
       if (note) drawText(ctx, note, W / 2, 138, '#f8d84a', { align: 'center' });
       else if (app.progress && app.progress.unlockedOutfits(kid).length > 1) drawText(ctx, T.outfitHint, W / 2, 138, '#ffffff', { align: 'center' });
-      ctx.save(); ctx.translate(W / 2, NAME_Y); ctx.scale(2, 2); drawText(ctx, kid, 0, 0, st.accent, { align: 'center' }); ctx.restore();
+      drawText(ctx, menuTitle(kid), NAME_X, NAME_Y, '#ffffff', { align: 'center' }); // whose games these are; who plays comes next
       games.forEach((g, i) => {
         const r = gameRect(i, games.length);
         if (games.length > 3) { gridButton(ctx, g, r); return; }

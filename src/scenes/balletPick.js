@@ -1,6 +1,7 @@
 // Before ballet: pick a song (big pictures) and an outfit colour (dots). No reading needed.
 import { W, H } from '../engine/screen.js';
 import { SPRITES } from '../art/sprites.js';
+import { goBack } from './start.js';
 import { drawMenuBg } from '../art/backgrounds.js';
 import { T } from '../data/text.js';
 import { SONGS } from '../data/songs.js';
@@ -12,13 +13,13 @@ export const SONG_BTN = (i) => ({ x: 8, y: 24 + i * 52, w: 88, h: 46 });
 export const DOT = (i) => ({ x: 6 + i * 27, y: 186, w: 24, h: 24 });
 
 export function createBalletPick(app) {
-  let t = 0, gameId, player, tutorial, note = null, noteT = 0;
+  let t = 0, gameId, player, tutorial, from, note = null, noteT = 0;
   return {
     menu: true,
     back: T.atras,
     get note() { return note; },
     edges: ['#b3588b', '#622b51'],
-    enter(p) { t = 0; note = null; gameId = p.gameId; player = p.player; tutorial = !!p.tutorial; },
+    enter(p) { t = 0; note = null; gameId = p.gameId; player = p.player; tutorial = !!p.tutorial; from = p.from; },
     update(dt) { t += dt; if (note && t > noteT) note = null; },
     draw(ctx) {
       drawMenuBg(ctx, t, '#a8407a');
@@ -35,7 +36,7 @@ export function createBalletPick(app) {
       if (note) centerText(ctx, note, 216, '#f8d84a');
     },
     onTap({ x, y }) {
-      if (hit(BACK, x, y)) { app.sound.play('tap'); app.goTo('kidMenu', { kid: 'L' }); return; }
+      if (hit(BACK, x, y)) { app.sound.play('tap'); goBack(app, gameId, from); return; }
       SONGS.forEach((s, i) => { if (hit(SONG_BTN(i), x, y)) { app.sound.play('tap'); app.startGame(gameId, player, tutorial ? { song: s, tutorial } : { song: s }); } });
       const dot = tapDots(app, player, DOT, { x, y });
       if (dot) { note = dotNote(dot); noteT = t + NOTE_MS; }

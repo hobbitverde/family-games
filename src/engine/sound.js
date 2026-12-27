@@ -58,6 +58,25 @@ export function createSound({ AudioContextCtor, storage } = {}) {
     return src;
   }
 
+  let tune = null, wantCrowd = false;
+  // The notes of the tune still to come.
+  function schedule() {
+    const { notes, bpm, bass, drums, t0 } = tune, now = ctx.currentTime, beat = 60 / bpm; let t = t0;
+    for (const [m, beats] of notes) { if (m !== null && t >= now) tuneNodes.push(note(m, t, beats * beat * 0.9, 'square', 0.07)); t += beats * beat; }
+    const beatsTotal = Math.round((t - t0) / beat), bassNotes = bass ? bass.split(' ').map(midiOf) : [];
+    for (let b = 0; b < beatsTotal; b++) {
+      const at = t0 + b * beat; if (at < now) continue;
+      if (bassNotes.length && b % 4 === 0) tuneNodes.push(note(bassNotes[(b / 4) % bassNotes.length], at, beat * 3.6, 'triangle', 0.09));
+      const d = drums && drums[b % drums.length];
+      if (d === 'k') tuneNodes.push(note(36, at, 0.09, 'triangle', 0.12));
+      else if (d === 'h') tuneNodes.push(noise(at, 0.04, 6000, 6000, 0.025));
+    }
+    return t - now;
+  }
+  function silenceTune() {
+    for (const o of tuneNodes) { try { o.stop(0); } catch { /* already stopped */ } }
+    tuneNodes = [];
+  }
   const quiet = new Set(); // why the sound is stopped: 'hidden' (phone locked or sideways), 'pause'
   const api = {
     get muted() { return muted; },
@@ -83,36 +102,27 @@ export function createSound({ AudioContextCtor, storage } = {}) {
     once(name) { if (!ready() || played.has(name)) return false; played.add(name); api.play(name); return true; },
     // Soft stadium crowd, looping until switched off.
     crowd(on) {
+      wantCrowd = on;
       if (!on || !ready()) { if (crowdNode) { try { crowdNode.stop(0); } catch { /* done */ } crowdNode = null; } return; }
       if (!crowdNode) crowdNode = noise(ctx.currentTime, 0, 600, 600, 0.03, true);
     },
     // notes: [[midi|null, beats]], plays once; opts.bass: one note per bar, opts.drums: per-beat k/h/. pattern.
     playTune(notes, bpm, { bass = '', drums = '' } = {}) {
       api.stopTune();
-      if (!ready()) return 0;
-      const beat = 60 / bpm, t0 = ctx.currentTime + 0.05; let t = t0;
-      for (const [m, beats] of notes) { if (m !== null) tuneNodes.push(note(m, t, beats * beat * 0.9, 'square', 0.07)); t += beats * beat; }
-      const beatsTotal = Math.round((t - t0) / beat), bassNotes = bass ? bass.split(' ').map(midiOf) : [];
-      for (let b = 0; b < beatsTotal; b++) {
-        const at = t0 + b * beat;
-        if (bassNotes.length && b % 4 === 0) tuneNodes.push(note(bassNotes[(b / 4) % bassNotes.length], at, beat * 3.6, 'triangle', 0.09));
-        const d = drums && drums[b % drums.length];
-        if (d === 'k') tuneNodes.push(note(36, at, 0.09, 'triangle', 0.12));
-        else if (d === 'h') tuneNodes.push(noise(at, 0.04, 6000, 6000, 0.025));
-      }
-      return t - ctx.currentTime;
+      if (!ctx) return 0;
+      tune = { notes, bpm, bass, drums, t0: ctx.currentTime + 0.05 };
+      return ready() ? schedule() : 0;
     },
-    stopTune() {
-      for (const o of tuneNodes) { try { o.stop(0); } catch { /* already stopped */ } }
-      tuneNodes = [];
-    },
+    stopTune() { tune = null; silenceTune(); },
     // Freeze/unfreeze the audio clock while the game is paused, so music stays in step.
     // It only goes on once every reason has ended.
     suspend(why = 'hidden') { quiet.add(why); if (ctx && ctx.suspend) { try { ctx.suspend(); } catch { /* ignore */ } } },
     resume(why = 'hidden') { quiet.delete(why); if (!quiet.size && ctx && ctx.resume) { try { ctx.resume(); } catch { /* ignore */ } } },
     toggleMute() {
       muted = !muted;
-      if (muted) { api.stopTune(); api.crowd(false); }
+      // the game goes on without sound: remember the music and the crowd, to pick them up again
+      if (muted) { const crowd = wantCrowd; silenceTune(); api.crowd(false); wantCrowd = crowd; }
+      else if (ready()) { if (tune) schedule(); if (wantCrowd) api.crowd(true); }
       try { storage && storage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* ignore */ }
       return muted;
     },

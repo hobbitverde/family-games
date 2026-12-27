@@ -1,11 +1,11 @@
-// The pause button and its menu (Seguir / Terminar), the same in every game.
+// The pause button and its menu (Seguir / Terminar / Sonido), the same in every game.
 import { W, H } from '../engine/screen.js';
 import { T } from '../data/text.js';
 import { gameById } from '../games/index.js';
 import { hit, button, rect, bigText } from './ui.js';
 
 export const PAUSE_BTN = { x: 0, y: 0, w: 26, h: 26 };   // touch area; the drawn button sits inside the top bar
-export const RESUME_BTN = { x: 22, y: 112, w: 100, h: 30 }, END_BTN = { x: 22, y: 150, w: 100, h: 30 };
+export const RESUME_BTN = { x: 22, y: 112, w: 100, h: 30 }, END_BTN = { x: 22, y: 150, w: 100, h: 30 }, SOUND_BTN = { x: 22, y: 188, w: 100, h: 30 };
 export const RESUME_MS = 1500;                          // 3, 2, 1 before the game goes on
 
 // player() and game() give the current ones. cover: hide the game, so a pause is no extra thinking time.
@@ -34,6 +34,7 @@ export function createPause(app, { gameId, player, game, cover = false }) {
       if (hold === 'menu') {
         if (hit(RESUME_BTN, e.x, e.y)) { hold = 'count'; count = RESUME_MS; }
         else if (hit(END_BTN, e.x, e.y)) { hold = 'ended'; quiet(false); app.sound.play('tap'); end(); }
+        else if (hit(SOUND_BTN, e.x, e.y)) app.sound.toggleMute();
       } else if (!hold && canPause() && e && hit(PAUSE_BTN, e.x, e.y)) { hold = 'menu'; quiet(true); }
       return !!hold || own;
     },
@@ -45,6 +46,7 @@ export function createPause(app, { gameId, player, game, cover = false }) {
       if (hold === 'menu') {
         bigText(ctx, T.pause, 84, '#ffffff');
         button(ctx, RESUME_BTN, T.resume); button(ctx, END_BTN, T.endRun, { fill: '#9ad8f8' });
+        button(ctx, SOUND_BTN, app.sound.muted ? T.soundOff : T.soundOn, { fill: '#ffffff' });
       } else if (hold === 'count') bigText(ctx, String(Math.max(1, Math.ceil(count / (RESUME_MS / 3)))), 110, '#f8d84a', 4);
       else if (!hold && canPause()) {
         rect(ctx, { x: 1, y: 0, w: 12, h: 12 }, '#20203a', '#ffffff');

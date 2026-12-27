@@ -5,6 +5,7 @@ import { T } from '../data/text.js';
 import { PLAYERS } from '../core/scores.js';
 import { gameById } from '../games/index.js';
 import { BACK, backButton, hit, button, rect, centerText, drawBig, outfitSprite } from './ui.js';
+import { goBack } from './start.js';
 import { drawMenuBg } from '../art/backgrounds.js';
 
 const pr = (i) => ({ x: 6 + i * 46, y: 70, w: 40, h: 120 });
@@ -12,13 +13,13 @@ export const HELP_BTN = (i) => ({ x: 6 + i * 46, y: 194, w: 40, h: 28 }); // see
 const SPR = { D: 'd', AJ: 'aj', L: 'l' };
 
 export function createPlayerPick(app) {
-  let gameId, owner, chosen = null, t = 0;
+  let gameId, owner, from, chosen = null, t = 0;
   return {
     menu: true,
     back: T.atras,
     get chosen() { return chosen; },
     edges: ['#3c3c53', '#1a1a2f'],
-    enter(p) { t = 0; chosen = null; gameId = p.gameId; owner = gameById(gameId).kid; },
+    enter(p) { t = 0; chosen = null; gameId = p.gameId; from = p.from; owner = gameById(gameId).kid; },
     update(dt) { t += dt; },
     draw(ctx) {
       drawMenuBg(ctx, t, '#20203a');
@@ -39,9 +40,9 @@ export function createPlayerPick(app) {
       centerText(ctx, T.helpHint, 230, '#9ad8f8');
     },
     onTap({ x, y }) {
-      if (hit(BACK, x, y)) { app.sound.play('tap'); app.goTo('kidMenu', { kid: owner }); return; }
-      PLAYERS.forEach((p, i) => { if (hit(pr(i), x, y)) { chosen = p; app.sound.play('tap'); app.startGame(gameId, p); } });
-      PLAYERS.forEach((p, i) => { if (hit(HELP_BTN(i), x, y)) { chosen = p; app.sound.play('tap'); app.startGame(gameId, p, { tutorial: true }); } });
+      if (hit(BACK, x, y)) { app.sound.play('tap'); goBack(app, gameId, from); return; }
+      PLAYERS.forEach((p, i) => { if (hit(pr(i), x, y)) { chosen = p; app.sound.play('tap'); app.startGame(gameId, p, ...(from ? [{ from }] : [])); } });
+      PLAYERS.forEach((p, i) => { if (hit(HELP_BTN(i), x, y)) { chosen = p; app.sound.play('tap'); app.startGame(gameId, p, { tutorial: true, ...(from ? { from } : {}) }); } });
     },
   };
 }
