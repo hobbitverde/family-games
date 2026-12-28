@@ -128,9 +128,9 @@ test('dots fit on the screen for any dance, without overlapping', () => {
 
 test('dance text fits', () => { for (const k of ['danHint', 'danTap', 'regHit', 't_dance', 'gameOver']) assert.ok(textWidth(T[k]) <= 140, k); assert.ok(textWidth(T.t_dance) <= 112); });
 
-test('a locked or sideways phone in the middle of a turn: the dance is shown again, free, also in the tutorial', async () => {
+test('a locked phone in the middle of a turn: the dance is shown again, free, also in the tutorial', async () => {
   const { createSceneManager } = await import('../src/engine/scenes.js'), { createTutorial } = await import('../src/scenes/tutorial.js');
-  for (const [off, on] of [['setHidden', [true, false]], ['setPortrait', [false, true]]]) {
+  for (const [off, on] of [['setHidden', [true, false]]]) {
     const { s, run, finger } = open(), g = s.game, m = createSceneManager({ now: () => 0 }); s.enter = () => {}; m.go(s);
     g.start(['up', 'left']); run(9000, () => g.state === 'turn'); finger('up'); m[off](on[0]); m[off](on[1]); run(32);
     assert.equal(g.state, 'show', off); assert.equal(g.step, 0); assert.equal(g.wobbles, 0);

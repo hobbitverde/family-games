@@ -18,6 +18,7 @@ import { W, H } from '../engine/screen.js';
 import { drawText } from '../engine/font.js';
 import { SPRITES } from '../art/sprites.js';
 import { T } from '../data/text.js';
+import { words } from './pad.js';
 import { hit, rect, button, bigText, drawBig } from './ui.js';
 
 export const SKIP_BTN = { x: W - 48, y: 0, w: 48, h: 28 };  // touch area; the drawn button is smaller
@@ -32,6 +33,7 @@ export function practiceApp(app) {
   const p = app.progress, nothing = () => {};
   return {
     practice: true, speech: app.speech, scores: { best: () => null }, finish: nothing, goTo: nothing, startGame: nothing,
+    options: app.options,
     sound: { play: (n) => app.sound.play(n), crowd: nothing, playTune: nothing, stopTune: nothing },
     progress: { level: () => 1, totals: () => ({}), stickers: () => [], outfit: (k) => p.outfit(k), unlockedOutfits: (k) => p.unlockedOutfits(k) },
   };
@@ -51,10 +53,12 @@ export function createTutorial(app) {
     left = true; app.progress.markTutorial(gameId, player); app.startGame(gameId, player, extra);
   }
   const send = (name, e) => { if (scene[name]) scene[name](e); };
+  // the move to show: a tap on a button, when the game is played with buttons
+  const gestureNow = () => { const m = step.gesture(scene.game); return scene.asButton ? scene.asButton(m) : m; };
   const helping = () => misses >= 2 || idle > IDLE_MS;
 
   // --- the hand's own touch ---
-  function startAct() { act = { ...step.gesture(scene.game), t: 0, down: false }; }
+  function startAct() { act = { ...gestureNow(), t: 0, down: false }; }
   function runAct(dt) {
     const a = act, dur = GESTURE_MS[a.type], dx = a.dx || 0, dy = a.dy || 0;
     a.t += dt;
@@ -122,7 +126,7 @@ export function createTutorial(app) {
       scene.draw(ctx);
       if (phase === 'demo') drawHand(ctx, act);
       else if (phase === 'try' && step.ready(scene.game)) {
-        const m = step.gesture(scene.game);
+        const m = gestureNow();
         if (helping()) { ring(ctx, m); drawHand(ctx, { ...m, t: (st % 1100) / 1100 * GESTURE_MS[m.type] }); }
         else if (!step.quiz) ring(ctx, m);
       }
@@ -149,7 +153,7 @@ export function createTutorial(app) {
     ctx.fillStyle = color; ctx.fillRect(0, BANNER_H - 1, W, 1);
     drawText(ctx, word, 4, 4, color);
     button(ctx, { x: W - 46, y: 1, w: 45, h: 13 }, T.tuSkip, { fill: '#ffffff' });
-    drawText(ctx, T[step.text], W / 2, 19, '#ffffff', { align: 'center' });
+    drawText(ctx, words(app, step.text), W / 2, 19, '#ffffff', { align: 'center' });
   }
   function ring(ctx, m) {
     const r = 13 + Math.sin(st / 120) * 3;
@@ -161,7 +165,7 @@ export function createTutorial(app) {
     ctx.globalAlpha = 1;
   }
   function drawHand(ctx, a) {
-    const m = a || step.gesture(scene.game), dur = GESTURE_MS[m.type], p = a ? Math.min(1, a.t / dur) : 0;
+    const m = a || gestureNow(), dur = GESTURE_MS[m.type], p = a ? Math.min(1, a.t / dur) : 0;
     const down = m.type === 'release' ? p < 0.6 : p >= TOUCH_AT, slide = m.type === 'swipe' ? Math.max(0, (p - TOUCH_AT) / (1 - TOUCH_AT)) : 0;
     const x = m.x + (m.dx || 0) * slide, y = m.y + (m.dy || 0) * slide, lift = down ? 0 : 7;
     if (down) {

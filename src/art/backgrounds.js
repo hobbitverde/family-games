@@ -1,5 +1,6 @@
 // Scene backgrounds in the 16-bit style. Drawn in half-pixel units (288 x 512) for extra detail.
 // t is the scene's own clock, so animation stops when the game is paused.
+import { still } from '../core/motion.js';
 const W2 = 288, H2 = 512;
 const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const rgb = (c) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
@@ -48,6 +49,7 @@ function grass(ctx, y0, y1, base = '#4fae46') {
 const STREET_UP = 136;
 // The house and the road are at the back; the grass in front is where the kids stand.
 export function drawHomeBg(ctx, t) {
+  t = still(t);
   fine(ctx, () => {
     layer(ctx, 'home-sky', (ctx) => {
     gradient(ctx, 0, 230, '#3d7fd6', '#bfe6ff');
@@ -90,6 +92,7 @@ export const PEN_ARC = { cx: 143, cy: 301, rx: 36, ry: 14 };
 
 // D's penalty: stadium with a waving crowd, floodlights and a striped pitch.
 export function drawStadium(ctx, t = 0) {
+  t = still(t);
   fine(ctx, () => {
     layer(ctx, 'stadium-back', (ctx) => {
     gradient(ctx, 0, 40, '#2f6fc8', '#8fd0f4');
@@ -119,6 +122,7 @@ export function drawStadium(ctx, t = 0) {
 // D's math sprint: night stadium track.
 // The pitch seen from behind the player. scroll: screen pixels run so far.
 export function drawPitch(ctx, scroll = 0, t = 0) {
+  t = still(t);
   fine(ctx, () => {
     const s = scroll * 2, band = 56;
     for (let y = -band * 2 + (s % (band * 2)), i = 0; y < H2; y += band, i++) { ctx.fillStyle = i % 2 ? '#46a042' : '#4fb04a'; ctx.fillRect(0, y, W2, band); }
@@ -139,6 +143,7 @@ export function drawPitch(ctx, scroll = 0, t = 0) {
 // The neighbourhood cancha at dusk: city lights, a fence and a concrete court. Dark enough for the ball to stand out.
 export const CANCHA_Y = 232;             // where the feet stand, in game pixels
 export function drawCancha(ctx, t = 0) {
+  t = still(t);
   fine(ctx, () => {
     layer(ctx, 'cancha', (ctx) => {
       gradient(ctx, 0, 380, '#1c2450', '#c8607a');
@@ -170,6 +175,7 @@ export function drawCancha(ctx, t = 0) {
   });
 }
 export function drawTrack(ctx, t = 0) {
+  t = still(t);
   fine(ctx, () => {
     layer(ctx, 'track-sky', (ctx) => {
     gradient(ctx, 0, H2, '#1a1a34', '#2a2448');
@@ -187,6 +193,7 @@ export function drawTrack(ctx, t = 0) {
 
 // AJ's beam: gym hall with windows, banners, mats and the beam itself.
 export function drawGym(ctx, t = 0) {
+  t = still(t);
   fine(ctx, () => {
     layer(ctx, 'gym-back', (ctx) => {
     gradient(ctx, 0, 420, '#4a2468', '#6e3c8e');
@@ -214,6 +221,7 @@ export function drawGym(ctx, t = 0) {
 
 // AJ's homework: chalkboard with chalk smudges, wooden frame, classroom floor.
 export function drawChalkboard(ctx, t = 0) {
+  t = still(t);
   fine(ctx, () => {
     layer(ctx, 'chalk', (ctx) => {
     gradient(ctx, 0, 460, '#2e6250', '#244e40');
@@ -233,6 +241,7 @@ export function drawChalkboard(ctx, t = 0) {
 
 // L's ballet: theatre stage with folded curtains, valance, footlights and a soft spotlight.
 export function drawStage(ctx, t = 0) {
+  t = still(t);
   fine(ctx, () => {
     layer(ctx, 'stage-back', (ctx) => {
     gradient(ctx, 0, 400, '#141430', '#2c2450');
@@ -258,6 +267,7 @@ export function drawStage(ctx, t = 0) {
 
 // L's counting: bright playroom with heart-and-dot wallpaper, shelf, rug and floor.
 export function drawPlayroom(ctx, t = 0) {
+  t = still(t);
   fine(ctx, () => {
     layer(ctx, 'playroom', (ctx) => {
     gradient(ctx, 0, 470, '#fff0f6', '#ffe0ec');
@@ -276,6 +286,7 @@ export function drawPlayroom(ctx, t = 0) {
 
 // Menus: a deep gradient from the kid's colour with soft diagonal stripes and slow floating motes.
 export function drawMenuBg(ctx, t = 0, color = '#20203a') {
+  t = still(t);
   const c = hex(color), top = rgb(mix(c, [255, 255, 255], 0.12)), bot = rgb(mix(c, [0, 0, 16], 0.45));
   const toHex = (s) => '#' + s.match(/\d+/g).map((v) => (+v).toString(16).padStart(2, '0')).join('');
   fine(ctx, () => {
@@ -294,6 +305,7 @@ export function drawMenuBg(ctx, t = 0, color = '#20203a') {
 // AJ's dance studio: mirrors, a barre and a floor of lights. gold: the player's turn, else blue.
 export const STUDIO_Y = 214;
 export function drawStudio(ctx, t = 0, gold = false) {
+  t = still(t);
   const rgbLight = gold ? '248,216,74' : '90,170,248';
   fine(ctx, () => {
     layer(ctx, 'studio', (ctx) => {

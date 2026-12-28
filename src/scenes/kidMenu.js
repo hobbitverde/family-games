@@ -5,6 +5,7 @@ import { SPRITES } from '../art/sprites.js';
 import { T } from '../data/text.js';
 import { GAMES } from '../games/index.js';
 import { BACK, backButton, bubble, hit, button, drawBig, centerText, outfitSprite } from './ui.js';
+import { still } from '../core/motion.js';
 import { openGame } from './start.js';
 import { drawDots, tapDots, dotNote } from './outfitDots.js';
 import { drawMenuBg } from '../art/backgrounds.js';
@@ -61,7 +62,7 @@ export function createKidMenu(app) {
       backButton(ctx, this.back);
       const spr = outfitSprite(app, kid, this.cross ? 'l_mad' : st.sprite);
       const s = 3, bob = Math.floor(t / 400) % 2;
-      const shake = this.cross ? Math.floor(t / 60) % 2 * 2 - 1 : 0;
+      const shake = this.cross ? still(Math.floor(t / 60) % 2 * 2 - 1) : 0;
       drawBig(ctx, spr, W / 2 - (spr.w * s) / 2 + shake, 136 - spr.h * s - bob, s);
       if (this.cross) bubble(ctx, T.yaPara, W / 2, 136 - spr.h * s - 4);
       if (app.progress) drawDots(ctx, app, kid, KID_DOT);

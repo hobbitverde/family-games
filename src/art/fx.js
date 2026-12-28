@@ -1,4 +1,5 @@
 // Little bits of life: particles, drop shadows, idle breathing.
+import { motion } from '../core/motion.js';
 import { SPRITES, drawSprite } from './sprites.js';
 
 const STYLE = {
@@ -13,6 +14,7 @@ export function createFx(rng = Math.random) {
   return {
     get count() { return parts.length; },
     burst(x, y, kind, n = 6) {
+      if (motion.calm) return;
       const st = STYLE[kind];
       for (let i = 0; i < n; i++) {
         const a = rng() * Math.PI * 2, sp = st.speed * (0.5 + rng());

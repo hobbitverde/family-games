@@ -11,9 +11,9 @@ test('offline cache lists every game file', () => {
   for (const f of files) assert.ok(sw.includes(`'./${f}'`), `sw.js is missing ${f}`);
 });
 
-test('manifest: portrait, standalone, icons, neutral name', () => {
+test('manifest: any way up, standalone, icons, neutral name', () => {
   const m = JSON.parse(readFileSync('manifest.webmanifest', 'utf8'));
-  assert.equal(m.orientation, 'portrait'); assert.equal(m.display, 'standalone');
+  assert.equal(m.orientation, 'any'); assert.equal(m.display, 'standalone');
   assert.equal(m.name, 'Family Games');
   assert.ok(m.icons.some((i) => i.sizes === '192x192') && m.icons.some((i) => i.sizes === '512x512'));
 });

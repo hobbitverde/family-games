@@ -27,12 +27,12 @@ export function createScoreboard(app) {
         const { y } = pageRow(i);
         if (i) divider(ctx, y - 5);
         drawText(ctx, T[g.titleKey], 6, y, '#9ad8f8');
-        if (g.studio) { const n = designCount(app); drawText(ctx, n || T.noDesigns, 12, y + 12, n ? '#ffffff' : '#8a8a96'); return; } // clothes are not ranked
+        if (g.studio) { const n = designCount(app); drawText(ctx, n || T.noDesigns, 12, y + 12, n ? '#ffffff' : '#b8b8c8'); return; } // clothes are not ranked
         const top = app.scores.top(g.id).slice(0, 3);
-        if (!top.length) drawText(ctx, T.noScores, 12, y + 12, '#8a8a96');
+        if (!top.length) drawText(ctx, T.noScores, 12, y + 12, '#b8b8c8');
         top.forEach((e, j) => {
           const yy = y + 11 + j * 10;
-          drawText(ctx, `${j + 1}.`, 10, yy, '#8a8a96');
+          drawText(ctx, `${j + 1}.`, 10, yy, '#b8b8c8');
           drawText(ctx, e.player, 26, yy, COL[e.player]);
           drawText(ctx, String(e.score), W - 8, yy, '#ffffff', { align: 'right' });
         });

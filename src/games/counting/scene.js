@@ -3,11 +3,13 @@ import { W, H } from '../../engine/screen.js';
 import { drawText } from '../../engine/font.js';
 import { T } from '../../data/text.js';
 import { SPRITES, drawSprite } from '../../art/sprites.js';
-import { hit, button, choiceFill, starBar, bigText, drawBig, outfitSprite } from '../../scenes/ui.js';
+import { hit, button, choiceFill, choiceMark, starBar, bigText, drawBig, outfitSprite } from '../../scenes/ui.js';
 import { drawPlayroom } from '../../art/backgrounds.js';
 import { createPause } from '../../scenes/pause.js';
 import { createFx, drawShadow } from '../../art/fx.js';
-import { createCounting, BUTTONS, CARDS, GAME_MS } from './logic.js';
+import { option } from '../../core/options.js';
+import { still } from '../../core/motion.js';
+import { createCounting, BUTTONS, CARDS } from './logic.js';
 
 const ICON = { ball: 'ball', heart: 'heart', star: 'star' };
 
@@ -37,7 +39,7 @@ export function createScene(app, gameId) {
   let g, player, endT = 0, late = false, wobble = 0, pop = 0, st = 0;
   const fx = createFx(), pause = createPause(app, { gameId, player: () => player, game: () => g, cover: true });
   return {
-    enter(p) { player = p.player; g = createCounting({ level: app.progress.level(gameId, player), ...p.practice }); endT = 0; st = 0; pause.reset(); },
+    enter(p) { player = p.player; g = createCounting({ level: app.progress.level(gameId, player), calm: option(app, 'calm'), ...p.practice }); endT = 0; st = 0; pause.reset(); },
     exit() { pause.reset(); },
     update(dt) {
       pause.update(dt); if (pause.held) return;
@@ -46,12 +48,13 @@ export function createScene(app, gameId) {
     },
     draw(ctx) {
       drawPlayroom(ctx, st);
-      const r = g.round, icon = ICON[r.icon], dx = wobble ? Math.round(Math.sin(wobble / 25) * 2) : 0;
+      const r = g.round, icon = ICON[r.icon], dx = wobble ? still(Math.round(Math.sin(wobble / 25) * 2)) : 0;
       if (r.kind === 'more') {
         drawText(ctx, T.whereMore, W / 2, 19, '#6a2a9a', { align: 'center' });
         CARDS.forEach((card, i) => {
           button(ctx, { ...card, x: card.x + dx }, '', { fill: choiceFill(g, r.answer, r.choices[i], ['#fff6c8', '#dff2ff'][i]) });
           side(ctx, i ? r.b : r.a, icon, card);
+          choiceMark(ctx, g, r.answer, r.choices[i], card);
         });
       } else if (r.b > 0) {
         group(ctx, r.a, icon, 24);
@@ -64,9 +67,10 @@ export function createScene(app, gameId) {
         // centred on the part of the font that has ink (rows 2 to 6)
         const k = numberScale(r.choices);
         ctx.save(); ctx.translate(Math.floor(b.x + b.w / 2 - k / 2), Math.round(b.y + b.h / 2 - 4.5 * k)); ctx.scale(k, k); drawText(ctx, String(c), 0, 0, '#1a1420', { align: 'center' }); ctx.restore();
+        choiceMark(ctx, g, r.answer, c, b);
       });
       // stars earned + time
-      starBar(ctx, g.score, g.timeLeft / GAME_MS);
+      starBar(ctx, g.score, g.pace.left);
       const spr = outfitSprite(app, 'L', pop ? 'l_twirl' : 'l');
       drawShadow(ctx, W - spr.w / 2 - 4, H - 1, spr.w * 0.7);
       drawSprite(ctx, spr, W - spr.w - 4, H - spr.h - (pop ? 4 : 0));

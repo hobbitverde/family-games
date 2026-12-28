@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../src/games/index.js';
-import { pickLine, L_LINES, DAD_LINES, MOM_LINES, D_LINES, AJ_LINES, PEOPLE, BASE, KID_SCALE, STREET, HINT_Y, KID_BUBBLE, PARENT_BUBBLE, RETO_BOX, SCORES_BTN, STICKERS_BTN, kidButton, personRect, createHome } from '../src/scenes/home.js';
+import { pickLine, L_LINES, DAD_LINES, MOM_LINES, D_LINES, AJ_LINES, PEOPLE, BASE, KID_SCALE, STREET, HINT_Y, KID_BUBBLE, PARENT_BUBBLE, RETO_BOX, SCORES_BTN, STICKERS_BTN, kidButton, gamesOfKid, BAND, personRect, createHome } from '../src/scenes/home.js';
 import { createProgress } from '../src/core/progress.js';
 import { SPRITES } from '../src/art/sprites.js';
 import { installFakeDocument, fakeCtx } from './fakeCanvas.js';
@@ -72,7 +72,15 @@ test('the kids stand out: twice the size of their parents, each on a button insi
   assert.equal(KID_SCALE, 2); assert.equal(scales.filter((x) => x === 1).length, PARENTS.length);
   for (const p of KIDS) {
     const b = kidButton(p), r = personRect(p); assert.ok(b.x >= r.x && b.x + b.w <= r.x + r.w && b.y + b.h <= r.y + r.h);
-    assert.ok(T['th_' + p.id] && textWidth(T['th_' + p.id]) <= b.w - 3, p.id);
+  }
+});
+test('every button shows the pictures of that kid\'s own four games, inside the button', () => {
+  const { s } = openHome();
+  for (const p of KIDS) {
+    const b = kidButton(p), games = gamesOfKid(p.id); assert.deepEqual(games.map((g) => g.id), GAMES.filter((g) => g.kid === p.id).map((g) => g.id)); assert.equal(games.length, 4);
+    const c = fakeCtx(), at = []; c.translate = (x, y) => at.push([x, y]); s.draw(c);
+    const mine = at.filter(([x, y]) => x > b.x && x < b.x + b.w && y >= b.y + BAND.y && y < b.y + b.h); assert.equal(mine.length, 4, p.id);
+    mine.forEach(([x], i) => { assert.ok(x + 9 <= b.x + b.w); if (i) assert.ok(x - mine[i - 1][0] >= 8.5, p.id); });
   }
 });
 test('nobody has played yet: the hint stays, a hand points, and nothing else asks for attention', () => {

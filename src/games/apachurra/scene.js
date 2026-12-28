@@ -3,6 +3,7 @@ import { W } from '../../engine/screen.js';
 import { drawText } from '../../engine/font.js';
 import { T } from '../../data/text.js';
 import { edgedText, rect, starBar, strip, outfitSprite, drawBig } from '../../scenes/ui.js';
+import { still } from '../../core/motion.js';
 import { createPause } from '../../scenes/pause.js';
 import { drawPlayroom } from '../../art/backgrounds.js';
 import { createFx, drawShadow } from '../../art/fx.js';
@@ -74,7 +75,7 @@ export function createScene(app, gameId) {
 
   function drawBody(ctx) {
     let s = { p: g.flat, sx: 1, sy: 1 }, mood = 'smile', x = X;
-    if (g.state === 'hold') { mood = g.flat > 0.3 ? 'closed' : 'smile'; if (g.glowing) x += Math.sin(st / 28) * 0.7; }
+    if (g.state === 'hold') { mood = g.flat > 0.3 ? 'closed' : 'smile'; if (g.glowing) x += still(Math.sin(st / 28) * 0.7); }
     else if (g.state === 'puff') { const k = Math.min(1, g.since / timing(player, g.kind).puff); s = puffShape(FEEL[g.kind], k, from); mood = s.p > 0.3 ? 'closed' : g.last === 'heart' ? 'wow' : 'smile'; }
     else { const k = Math.min(1, g.since / 220); s = { p: 0, sx: k * (1 + Math.sin(st / 420) * 0.012), sy: k * (1 - Math.sin(st / 420) * 0.012) }; } // the next one pops in, then breathes
     const f = flatSize(s.p), h = R * f.sy * s.sy;
@@ -82,9 +83,9 @@ export function createScene(app, gameId) {
     drawSquishy(ctx, g.kind, x, BASE - h, R, { ...s, mood });
   }
   function glow(ctx) {
-    const y = BASE - R * 0.6, b = 1 + Math.sin(st / 70) * 0.03;
+    const y = BASE - R * 0.6, b = 1 + still(Math.sin(st / 70) * 0.03);
     for (const [k, a] of [[1, 0.3], [0.86, 0.4], [0.72, 0.6]]) { ctx.globalAlpha = a; ctx.fillStyle = '#ffe14a'; ctx.beginPath(); ctx.ellipse(X, y, 70 * k * b, 56 * k * b, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1; ctx.fillStyle = '#ffffff';
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + st / 900, sx = X + Math.cos(a) * 62, sy = y + Math.sin(a) * 48, n = 2 + (i % 2); ctx.fillRect(sx - n, sy - 0.5, 2 * n + 1, 1); ctx.fillRect(sx, sy - n - 0.5, 1, 2 * n + 1); }
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + still(st / 900), sx = X + Math.cos(a) * 62, sy = y + Math.sin(a) * 48, n = 2 + (i % 2); ctx.fillRect(sx - n, sy - 0.5, 2 * n + 1, 1); ctx.fillRect(sx, sy - n - 0.5, 1, 2 * n + 1); }
   }
 }

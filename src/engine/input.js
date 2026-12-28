@@ -55,5 +55,8 @@ export function attachInput(canvas, getScale, onEvent, onFirstTouch = () => {}, 
     const f = older.get(e.pointerId), p = pt(e); older.delete(e.pointerId);
     if (f && !f.moved && still(f, p) && p.t - f.t < OTHER_TAP_MS) onEvent({ type: 'tap', x: f.x, y: f.y, other: true, held: p.t - f.t });
   });
+  // Forgets the fingers that are down: they turned out to be zooming (engine/zoom.js).
+  const forget = () => { active = null; older.clear(); g.cancel(); };
   area.addEventListener('pointercancel', (e) => { older.delete(e.pointerId); if (mine(e)) { active = null; g.cancel(); } });
+  return { forget };
 }

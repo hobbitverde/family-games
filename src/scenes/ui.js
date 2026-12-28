@@ -21,6 +21,20 @@ export function button(ctx, r, label, { fill = '#f8d84a', border = '#1a1420', co
 // A choice's colour: while the right answer is showing it is green, the tapped one red, the rest grey.
 export const choiceFill = (g, answer, c, normal) => (!g.reveal ? normal : c === answer ? '#7be07b' : c === g.wrong ? '#ff8a8a' : '#c8c0d0');
 
+// A tick and a cross, 5 by 5: right and wrong never depend on colour alone.
+const TICK = [[4, 0], [4, 1], [3, 2], [0, 2], [1, 3], [3, 3], [2, 4]], CROSS = [0, 1, 2, 3, 4].flatMap((i) => (i === 2 ? [[2, 2]] : [[i, i], [4 - i, i]]));
+export function drawMark(ctx, good, x, y, size = 1) {
+  ctx.fillStyle = '#ffffff'; for (const [mx, my] of good ? TICK : CROSS) ctx.fillRect(x + mx * size, y + my * size, size, size);
+}
+// The mark on top of a choice's button r, while the right answer is showing.
+export function choiceMark(ctx, g, answer, c, r) {
+  const good = g.reveal ? c === answer : c === g.solved;
+  if (!good && !(g.reveal && c === g.wrong)) return;
+  const x = Math.round(r.x + r.w / 2) - 7, y = r.y - 6;
+  rect(ctx, { x, y, w: 14, h: 14 }, good ? '#1f7a3a' : '#a02838', '#ffffff');
+  drawMark(ctx, good, x + 2, y + 2, 2);
+}
+
 // Speech bubble whose tail points down at (tailX, bottom).
 export function bubble(ctx, text, tailX, bottom, maxChars = 22, tailTo = null) {
   const lines = text.split('\n').flatMap((l) => wrap(l, maxChars));

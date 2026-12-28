@@ -49,7 +49,3 @@ test('skin tones: Mom light brown, Dad and kids lighter brown', () => {
   assert.ok(uses('mom', 's') && !uses('mom', 't'));
   for (const n of ['dad', 'd', 'aj', 'l']) assert.ok(uses(n, 't') && !uses(n, 's'), n);
 });
-
-test('the sideways screen has a pixel picture of a phone turning upright', () => {
-  assert.ok(SPRITES.phone_rotate && SPRITES.phone_rotate.h > SPRITES.phone_rotate.w);
-});

@@ -1,6 +1,7 @@
-// AJ's homework: a times-table question, then a word to spell, and repeat. 60 seconds.
+// AJ's homework: a times-table question, then a word to spell, and repeat. 60 seconds, or calm: a set number of questions and no clock.
 import { makeQuestion, timesSet, timesFact } from '../../core/questions.js';
 import { adapt, levelMult, REVEAL_MS, FRESH_MS } from '../../core/adapt.js';
+import { createPace, CALM_QUESTIONS } from '../../core/calm.js';
 import { WORDS } from '../../data/words.js';
 
 export const GAME_MS = 60000;
@@ -47,9 +48,10 @@ export function createAjHomework(opts = {}) {
     return { kind: 'spell', word: w.word, lang: w.lang, icon: w.icon || null, typed: '', pool: letterPool(w.word, w.lang, rng).map((ch) => ({ ch, used: false })) };
   };
   const learn = (right) => { ad = adapt(ad, right, MAX_LEVEL); g.level = ad.level; };
-  const next = (answer) => { if (o.hold) g.solved = answer; else g.round = nextRound(); };
+  const goOn = () => { if (g.pace.answered()) g.over = true; else g.round = nextRound(); };
+  const next = (answer) => { if (o.hold) g.solved = answer; else goOn(); };
   const g = {
-    level: ad.level, score: 0, timeLeft: GAME_MS, over: false, round: null, last: null, done: 0, words: 0, facts: 0, solved: null, // solved: the held answer or word (tutorial, o.hold)
+    level: ad.level, score: 0, pace: createPace(GAME_MS, o.calm ? CALM_QUESTIONS.ajHomework : 0), get timeLeft() { return g.pace.timeLeft; }, set timeLeft(ms) { g.pace.timeLeft = ms; }, over: false, round: null, last: null, done: 0, words: 0, facts: 0, solved: null, // solved: the held answer or word (tutorial, o.hold)
     reveal: 0, wrong: null, fresh: 0, // after a wrong answer: ms left of showing the right one, and the choice tapped; fresh: ms left of a question that just came by itself
     letterWait: 0,
     answer(choice) {
@@ -75,11 +77,10 @@ export function createAjHomework(opts = {}) {
     stats: () => ({ words: g.words, facts: g.facts, level: g.level }),
     update(dt) {
       if (g.over) return;
-      g.timeLeft = Math.max(0, g.timeLeft - dt);
-      if (g.timeLeft === 0) { g.over = true; return; }
+      if (g.pace.tick(dt)) { g.over = true; return; }
       g.letterWait = Math.max(0, g.letterWait - dt);
       g.fresh = Math.max(0, g.fresh - dt);
-      if (g.reveal && !(g.reveal = Math.max(0, g.reveal - dt))) { g.wrong = null; g.fresh = FRESH_MS; g.round = nextRound(); }
+      if (g.reveal && !(g.reveal = Math.max(0, g.reveal - dt))) { g.wrong = null; g.fresh = FRESH_MS; goOn(); }
     },
   };
   g.round = nextRound();

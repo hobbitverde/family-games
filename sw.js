@@ -1,5 +1,5 @@
 // Offline cache: every file the game needs. Bump VERSION when files change.
-const VERSION = 'fg-v47';
+const VERSION = 'fg-v50';
 const FILES = [
     './',
     './index.html',
@@ -13,6 +13,9 @@ const FILES = [
     './src/art/squishies.js',
     './src/art/upgrade.js',
     './src/core/adapt.js',
+    './src/core/calm.js',
+    './src/core/motion.js',
+    './src/core/options.js',
     './src/core/progress.js',
     './src/core/questions.js',
     './src/core/scores.js',
@@ -30,6 +33,7 @@ const FILES = [
     './src/engine/screen.js',
     './src/engine/sound.js',
     './src/engine/speech.js',
+    './src/engine/zoom.js',
     './src/games/ajHomework/lesson.js',
     './src/games/ajHomework/logic.js',
     './src/games/ajHomework/scene.js',
@@ -75,6 +79,7 @@ const FILES = [
     './src/scenes/home.js',
     './src/scenes/kidMenu.js',
     './src/scenes/outfitDots.js',
+    './src/scenes/pad.js',
     './src/scenes/pages.js',
     './src/scenes/pause.js',
     './src/scenes/playerPick.js',

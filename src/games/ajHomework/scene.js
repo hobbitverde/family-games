@@ -3,11 +3,13 @@ import { W, H } from '../../engine/screen.js';
 import { drawText } from '../../engine/font.js';
 import { SPRITES, drawSprite } from '../../art/sprites.js';
 import { T } from '../../data/text.js';
-import { hit, button, choiceFill, hud, bigText, drawBig, PLAYER_SPRITES, outfitSprite } from '../../scenes/ui.js';
+import { hit, button, choiceFill, choiceMark, hud, bigText, drawBig, PLAYER_SPRITES, outfitSprite } from '../../scenes/ui.js';
 import { drawChalkboard } from '../../art/backgrounds.js';
 import { createPause } from '../../scenes/pause.js';
 import { createFx, drawShadow } from '../../art/fx.js';
-import { createAjHomework, GAME_MS } from './logic.js';
+import { option } from '../../core/options.js';
+import { still } from '../../core/motion.js';
+import { createAjHomework } from './logic.js';
 
 export const CHOICE = (i) => ({ x: 8 + (i % 2) * 66, y: 120 + Math.floor(i / 2) * 46, w: 62, h: 40 });
 export const LETTER = (i, n) => { const per = 5, row = Math.floor(i / per), inRow = Math.min(per, n - row * per);
@@ -32,7 +34,7 @@ export function createScene(app, gameId) {
   let g, player, endT = 0, late = false, wheel = 0, shake = 0, st = 0;
   const fx = createFx(), pause = createPause(app, { gameId, player: () => player, game: () => g, cover: true });
   return {
-    enter(p) { player = p.player; g = createAjHomework({ level: app.progress.level(gameId, player), speech: app.speech, ...p.practice }); said = null; endT = 0; wheel = 0; st = 0; pause.reset(); },
+    enter(p) { player = p.player; g = createAjHomework({ level: app.progress.level(gameId, player), speech: app.speech, calm: option(app, 'calm'), ...p.practice }); said = null; endT = 0; wheel = 0; st = 0; pause.reset(); },
     exit() { pause.reset(); },
     update(dt) {
       pause.update(dt); if (pause.held) return;
@@ -42,13 +44,14 @@ export function createScene(app, gameId) {
     draw(ctx) {
       drawChalkboard(ctx, st);
       ctx.fillStyle = '#3c3450'; ctx.fillRect(4, 20, W - 8, 4);
-      ctx.fillStyle = g.timeLeft < 10000 ? '#d8384a' : '#f8d84a'; ctx.fillRect(4, 20, Math.round((W - 8) * g.timeLeft / GAME_MS), 4);
-      const r = g.round, sx = shake ? Math.round(Math.sin(shake / 20) * 2) : 0;
+      ctx.fillStyle = g.pace.hurry ? '#d8384a' : '#f8d84a'; ctx.fillRect(4, 20, Math.round((W - 8) * g.pace.left), 4);
+      const r = g.round, sx = shake ? still(Math.round(Math.sin(shake / 20) * 2)) : 0;
       if (r.kind === 'times') {
         bigText(ctx, r.q.text, 60 + 0, '#ffffff', 3);
         r.q.choices.forEach((c, i) => {
           const b = CHOICE(i); button(ctx, b, '', { fill: choiceFill(g, r.q.answer, c, c === g.solved ? '#7be07b' : '#f28cb8') });
           ctx.save(); ctx.translate(b.x + b.w / 2, b.y + 13); ctx.scale(2, 2); drawText(ctx, String(c), 0, 0, '#1a1420', { align: 'center' }); ctx.restore();
+          choiceMark(ctx, g, r.q.answer, c, b);
         });
       } else {
         drawText(ctx, T.spellIt, 8, 32, '#ffffff');
@@ -73,9 +76,9 @@ export function createScene(app, gameId) {
       const p = wheel ? 1 - wheel / 700 : 0;
       if (!wheel) drawShadow(ctx, 14, 238 + spr.h / 2, spr.w * 0.6);
       ctx.save(); ctx.translate(Math.round(14 + p * (W - 28)), 238);
-      ctx.rotate(p * Math.PI * 2); drawSprite(ctx, spr, -spr.w / 2, -spr.h / 2); ctx.restore();
+      ctx.rotate(still(p * Math.PI * 2)); drawSprite(ctx, spr, -spr.w / 2, -spr.h / 2); ctx.restore();
       fx.draw(ctx);
-      hud(ctx, `${T.points}: ${g.score}`, `${Math.ceil(g.timeLeft / 1000)}s`);
+      hud(ctx, `${T.points}: ${g.score}`, g.pace.label);
       if (g.over) bigText(ctx, T.gameOver, 110);
       pause.draw(ctx);
     },

@@ -3,6 +3,7 @@ import { W, H } from '../engine/screen.js';
 import { SPRITES } from '../art/sprites.js';
 import { T } from '../data/text.js';
 import { gameById } from '../games/index.js';
+import { still } from '../core/motion.js';
 import { hit, button, bubble, outfitSprite, drawBig, centerText, rect } from './ui.js';
 import { STICKERS } from '../data/stickers.js';
 import { drawText } from '../engine/font.js';
@@ -43,7 +44,7 @@ export function createResults(app) {
       // big score
       ctx.save(); ctx.translate(W / 2, 48); ctx.scale(3, 3);
       drawText(ctx, String(r.score), 0, 0, '#f8d84a', { align: 'center' }); ctx.restore();
-      if (r.result.isRecord && Math.floor(t / 300) % 2 === 0) centerText(ctx, T.newRecord, 74, '#f28cb8');
+      if (r.result.isRecord && Math.floor(still(t) / 300) % 2 === 0) centerText(ctx, T.newRecord, 74, '#f28cb8');
       const stickers = known(r.newStickers || []), aj = this.host === 'AJ';
       const who = aj ? outfitSprite(app, 'AJ', Math.floor(t / 400) % 2 ? 'happy' : 'idle') : SPRITES[Math.floor(t / 250) % 2 ? 'l_talk' : 'l_twirl'];
       drawBig(ctx, who, aj ? W / 2 - who.w : 52, 192 - who.h * 2, 2);

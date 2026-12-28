@@ -7,14 +7,17 @@ import { hud, bigText, PLAYER_SPRITES, outfitSprite } from '../../scenes/ui.js';
 import { drawGym } from '../../art/backgrounds.js';
 import { createPause } from '../../scenes/pause.js';
 import { createFx, drawShadow } from '../../art/fx.js';
+import { createPad, words } from '../../scenes/pad.js';
+import { still } from '../../core/motion.js';
 import { createBeam, PAUSE_MS, HOLD_MIN_MS } from './logic.js';
 
 const BAR = { x: 12, y: 64, w: 120, h: 12 };
 const BEAM_Y = 186;
 
 export function createScene(app, gameId) {
-  let g, player, endT = 0, st = 0, back = false;
+  let g, player, endT = 0, st = 0, back = false, padded = false;
   const fx = createFx(), pause = createPause(app, { gameId, player: () => player, game: () => g });
+  const pad = createPad(app, ['left', 'up', 'right']), arrows = () => ['up', 'side'].includes(g.current().input);
   const markerX = (t) => BAR.x + (t / (g.target() * 2)) * BAR.w;
   const send = (kind) => {
     const before = g.last, r = g.input(kind);
@@ -67,8 +70,8 @@ export function createScene(app, gameId) {
       ctx.save();
       if (g.fell) ctx.translate(0, Math.min(30, endT / 20));
       ctx.translate(Math.round(x + spr.w / 2), BEAM_Y - spr.h / 2);
-      if (done && !g.over && (mv.input === 'side' || /flip|Salto/i.test(mv.name))) ctx.rotate((g.t / PAUSE_MS) * Math.PI * 2 * (mv.dir === 'left' ? -1 : 1));
-      if (g.phase === 'pause' && g.last === 'miss') ctx.rotate(Math.sin(g.t / 40) * 0.3);
+      if (done && !g.over && (mv.input === 'side' || /flip|Salto/i.test(mv.name))) ctx.rotate(still((g.t / PAUSE_MS) * Math.PI * 2 * (mv.dir === 'left' ? -1 : 1)));
+      if (g.phase === 'pause' && g.last === 'miss') ctx.rotate(still(Math.sin(g.t / 40) * 0.3));
       if (g.fell) ctx.rotate(Math.PI / 2);
       drawSprite(ctx, spr, -spr.w / 2, -spr.h / 2, { frame: Math.floor(g.t / 150) });
       ctx.restore();
@@ -77,7 +80,7 @@ export function createScene(app, gameId) {
       if (g.phase === 'pause' && !g.over) bigText(ctx, g.last === 'perfect' ? T.perfect : g.last === 'good' ? T.goodMove : T.wobble, 108, g.last === 'miss' ? '#ff8a8a' : '#f8d84a');
       const firstOfKind = g.routine.findIndex((m) => m.input === move.input && m.dir === move.dir) === Math.min(g.move, g.routine.length - 1);
       if (firstOfKind && !app.practice && g.phase === 'sweep' && !g.over) {
-        const hint = { tap: T.beamHint, up: T.beamUp, side: move.dir === 'left' ? T.beamSideL : T.beamSide, hold: T.beamHold }[move.input];
+        const hint = { tap: T.beamHint, up: words(app, 'beamUp'), side: words(app, move.dir === 'left' ? 'beamSideL' : 'beamSide'), hold: T.beamHold }[move.input];
         drawText(ctx, hint, W / 2, 96, '#ffffff', { align: 'center' });
       }
       if (g.over) {
@@ -86,17 +89,22 @@ export function createScene(app, gameId) {
       }
       const hearts = 3 - g.wobbles;
       hud(ctx, `${T.points}: ${g.score}`, '♥'.repeat(Math.max(0, hearts)) || ' ');
-      pause.draw(ctx);
+      pad.draw(ctx); pause.draw(ctx);
     },
     get game() { return g; },
     edges: ['#24172f', '#3550a0'],
-    onTap(e) { if (!pause.tap(e) && !pause.busy && g.current().input !== 'hold') send('tap'); },
+    onTap(e) { if (!pause.tap(e) && !pause.busy && !padded && g.current().input !== 'hold' && !(pad.on && arrows())) send('tap'); }, // with buttons, a touch beside them is no wrong arrow
+    asButton: (m) => pad.gesture(m),
     onSwipe(e) {
-      if (pause.busy || g.current().input === 'hold') return;
+      if (pause.busy || padded || g.current().input === 'hold') return;
       send(Math.abs(e.dy) > Math.abs(e.dx) ? (e.dy < 0 ? 'up' : 'down') : e.dx < 0 ? 'left' : 'right');
     },
     get tapOnly() { return pause.busy; }, // on the pause button and its menu a little slide is a tap
-    onDown(e) { if (pause.down(e)) { g.holding = false; return; } if (g.current().input === 'hold') send('holdStart'); },
+    onDown(e) {
+      padded = false; if (pause.down(e)) { g.holding = false; return; }
+      const key = arrows() && pad.press(e); if (key) { padded = true; send(key); return; } // for a tap or a hold the whole screen counts, buttons too
+      if (g.current().input === 'hold') send('holdStart');
+    },
     onUp() { if (!pause.busy && g.current().input === 'hold' && g.holding) send('holdEnd'); },
     onCancel() { if (!pause.busy) send('cancel'); },
   };

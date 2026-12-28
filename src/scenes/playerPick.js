@@ -5,11 +5,16 @@ import { T } from '../data/text.js';
 import { PLAYERS } from '../core/scores.js';
 import { gameById } from '../games/index.js';
 import { BACK, backButton, hit, button, rect, centerText, drawBig, outfitSprite } from './ui.js';
+import { option } from '../core/options.js';
+import { CALM_QUESTIONS } from '../core/calm.js';
 import { goBack } from './start.js';
 import { drawMenuBg } from '../art/backgrounds.js';
 
 const pr = (i) => ({ x: 6 + i * 46, y: 70, w: 40, h: 120 });
 export const HELP_BTN = (i) => ({ x: 6 + i * 46, y: 194, w: 40, h: 28 }); // see the tutorial again, then play
+// how this game is played on this phone: homework without a clock, or swipes as buttons
+export const SWITCH = { x: 14, y: 235, w: 116, h: 20 };
+export const switchFor = (g) => (g.kind === 'homework' ? 'calm' : g.swipes ? 'buttons' : null);
 const SPR = { D: 'd', AJ: 'aj', L: 'l' };
 
 export function createPlayerPick(app) {
@@ -37,10 +42,14 @@ export function createPlayerPick(app) {
         button(ctx, q, '', { fill: '#9ad8f8' });
         ctx.save(); ctx.translate(q.x + q.w / 2, q.y + 7); ctx.scale(2, 2); drawText(ctx, '?', 0, 0, '#1a1420', { align: 'center' }); ctx.restore();
       });
-      centerText(ctx, T.helpHint, 230, '#9ad8f8');
+      const name = app.options && switchFor(gameById(gameId)), on = option(app, name);
+      if (name) button(ctx, SWITCH, T[name + (on ? 'On' : 'Off')], { fill: on ? '#7be07b' : '#ffffff' });
+      centerText(ctx, !on ? T.helpHint : name === 'calm' ? `${CALM_QUESTIONS[gameId]} ${T.calmNote}` : T.buttonsNote, name ? 225 : 230, '#9ad8f8');
     },
     onTap({ x, y }) {
       if (hit(BACK, x, y)) { app.sound.play('tap'); goBack(app, gameId, from); return; }
+      const name = app.options && switchFor(gameById(gameId));
+      if (name && hit(SWITCH, x, y)) { app.options.toggle(name); app.sound.play('good'); return; }
       PLAYERS.forEach((p, i) => { if (hit(pr(i), x, y)) { chosen = p; app.sound.play('tap'); app.startGame(gameId, p, ...(from ? [{ from }] : [])); } });
       PLAYERS.forEach((p, i) => { if (hit(HELP_BTN(i), x, y)) { chosen = p; app.sound.play('tap'); app.startGame(gameId, p, { tutorial: true, ...(from ? { from } : {}) }); } });
     },

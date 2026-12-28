@@ -4,7 +4,7 @@ import { W, H } from '../engine/screen.js';
 import { drawText } from '../engine/font.js';
 import { SPRITES, drawSprite } from '../art/sprites.js';
 import { T } from '../data/text.js';
-import { gameById } from '../games/index.js';
+import { GAMES, gameById } from '../games/index.js';
 import { hit, button, bubble, drawBig, speaker, strip, MUTE_RECT, outfitSprite } from './ui.js';
 import { openGame } from './start.js';
 import { drawHomeBg } from '../art/backgrounds.js';
@@ -54,6 +54,19 @@ const scaleOf = (p) => (p.sprite ? KID_SCALE : 1), feetOf = (p) => (p.sprite ? B
 const sizeOf = (p) => { const s = SPRITES[p.sprite || p.id], k = scaleOf(p); return { w: s.w * k, h: s.h * k }; };
 const headOf = (p) => feetOf(p) - sizeOf(p).h;
 export const kidButton = (p) => ({ x: p.cx - 22, y: BASE, w: 44, h: 27 });
+// each kid's games, as the same pictures their menu has, on a dark band so that every colour shows
+export const gamesOfKid = (kid) => GAMES.filter((g) => g.kid === kid);
+export const BAND = { y: 15, h: 11 }, ICON_MAX = 9.5; // inside the button
+function drawGames(ctx, kid, b) {
+  const list = gamesOfKid(kid), step = (b.w - 2) / list.length;
+  ctx.fillStyle = '#34304e'; ctx.fillRect(b.x + 1, b.y + BAND.y, b.w - 2, BAND.h);
+  list.forEach((g, i) => {
+    const s = SPRITES[g.icon], k = Math.min(1, ICON_MAX / Math.max(s.w, s.h));
+    ctx.save(); ctx.translate(b.x + 1 + (i + 0.5) * step - s.w * k / 2, b.y + BAND.y + (BAND.h - s.h * k) / 2); // not rounded: they sit evenly
+    if (k < 1) ctx.scale(k, k);
+    drawSprite(ctx, s, 0, 0); ctx.restore();
+  });
+}
 // touch area: a parent's body; for a kid the whole column, button included
 export const personRect = (p) => { if (p.sprite) return { x: p.cx - 23, y: 127, w: 46, h: 106 }; const { w, h } = sizeOf(p); return { x: p.cx - w / 2 - 4, y: STREET - h - 3, w: w + 8, h: h + 6 }; };
 // the person under the finger; where two areas meet, the nearest one
@@ -123,7 +136,7 @@ export function createHome(app) {
         const b = kidButton(p), on = drop && drop.kid === p.id;
         button(ctx, b, '', { fill: on ? '#ffffff' : '#f8d84a' });
         ctx.save(); ctx.translate(p.cx, b.y); ctx.scale(2, 2); drawText(ctx, p.id, 0, 0, '#1a1420', { align: 'center' }); ctx.restore();
-        drawText(ctx, T['th_' + p.id], p.cx, b.y + 16, '#1a1420', { align: 'center' });
+        drawGames(ctx, p.id, b);
       });
       for (const h of hearts) drawSprite(ctx, SPRITES.heart, h.x, h.y);
       button(ctx, SCORES_BTN, T.scores, { fill: '#ffffff' });

@@ -3,22 +3,28 @@ import { W, H } from '../../engine/screen.js';
 import { drawText } from '../../engine/font.js';
 import { SPRITES, drawSprite } from '../../art/sprites.js';
 import { T } from '../../data/text.js';
-import { hud, bigText, strip, PLAYER_SPRITES, outfitSprite } from '../../scenes/ui.js';
+import { hit, hud, bigText, strip, drawMark, PLAYER_SPRITES, outfitSprite } from '../../scenes/ui.js';
 import { drawStadium } from '../../art/backgrounds.js';
 import { createPause } from '../../scenes/pause.js';
 import { createFx, drawShadow } from '../../art/fx.js';
-import { createPenalty, shotFromSwipe, FLIGHT_MS, ROUNDS } from './logic.js';
+import { option } from '../../core/options.js';
+import { words } from '../../scenes/pad.js';
+import { createPenalty, shotFromSwipe, shotX, FLIGHT_MS, ROUNDS } from './logic.js';
 
 const GOAL = { x: 22, y: 44, w: 100, h: 46 };
 const SPOT = { x: 68, y: 196 };
-// kick marks: a tick for a goal, a cross for a miss
-const TICK = [[4, 0], [4, 1], [3, 2], [0, 2], [1, 3], [3, 3], [2, 4]], CROSS = [0, 1, 2, 3, 4].flatMap((i) => (i === 2 ? [[2, 2]] : [[i, i], [4 - i, i]]));
+// "Con botones": a tap on the goal shoots there, never wide or over. The curve stays a swipe's secret.
+const TARGET = { x: GOAL.x - 6, y: GOAL.y - 8, w: GOAL.w + 12, h: GOAL.h + 14 }, TAP_POWER = 0.75;
+const within = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const shotAt = (e) => ({ dy: -1, x: within((e.x - GOAL.x) / GOAL.w, 0.06, 0.94), h: within((GOAL.y + GOAL.h - 8 - e.y) / (GOAL.h - 16), 0, 1), power: TAP_POWER, curve: 0 });
 const gx = (u) => GOAL.x + u * GOAL.w;
 const ballY = (h) => GOAL.y + GOAL.h - 8 - h * (GOAL.h - 16);
 
 export function createScene(app, gameId) {
   let g, player, endT = 0, celebrated = false, st = 0, drag = null, roundCheered = false;
   const fx = createFx(), pause = createPause(app, { gameId, player: () => player, game: () => g });
+  const kick = (shot) => { if (g.shoot(shot)) { app.sound.play('tap'); fx.burst(SPOT.x + 4, SPOT.y + 8, 'dust', 8); } };
+  const aimed = (e) => option(app, 'buttons') && hit(TARGET, e.x, e.y);
   return {
     enter(p) { player = p.player; g = createPenalty({ player, level: app.progress ? app.progress.level('penalty', player) : 1, ...p.practice }); endT = 0; st = 0; drag = null; roundCheered = false; app.sound.crowd && app.sound.crowd(true); pause.reset(); },
     exit() { pause.reset(); app.sound.crowd && app.sound.crowd(false); },
@@ -82,19 +88,18 @@ export function createScene(app, gameId) {
       drawText(ctx, player, 3, 15, '#ffffff'); drawText(ctx, g.rival.name.split(' ').pop(), 3, 23, '#9ad8f8');
       const dots = (list, y) => { const from = Math.max(0, list.length - 6); for (let i = 0; i < 6; i++) {
         const v = list[from + i]; ctx.fillStyle = v === undefined ? '#4a4070' : v ? '#2a7038' : '#d8384a'; ctx.fillRect(46 + i * 8, y, 7, 7);
-        ctx.fillStyle = '#ffffff'; if (v !== undefined) for (const [mx, my] of v ? TICK : CROSS) ctx.fillRect(47 + i * 8 + mx, y + 1 + my, 1, 1); } };
+        if (v !== undefined) drawMark(ctx, v, 47 + i * 8, y + 1); } };
       dots(g.mine, 14); dots(g.rival.kicks, 23);
       // power bar while the finger is down
-      if (drag && g.state === 'aim') {
+      if (drag && g.state === 'aim' && Math.hypot(drag.dx, drag.dy) > 4) {
         const pw = shotFromSwipe({ dx: drag.dx, dy: drag.dy, path: [] }).power;
         ctx.fillStyle = '#1a1420'; ctx.fillRect(W - 12, 186, 7, 44);
         ctx.fillStyle = pw >= 0.95 ? '#d8384a' : pw >= 0.6 ? '#f8d84a' : '#4cad4c'; ctx.fillRect(W - 11, 229 - Math.round(42 * pw), 5, Math.round(42 * pw));
       }
       if (g.readsYou && g.state !== 'roundEnd') strip(ctx, T.keeperKnows, 96, '#ff8a8a');
       if (g.state === 'aim' && g.goals === 0 && g.misses === 0 && !app.practice) {
-        strip(ctx, T.penHint, 160, '#ffffff');
-        strip(ctx, T.penHint2, 173, '#f8d84a');
-        strip(ctx, T.penHint3, 186, '#9ad8f8');
+        strip(ctx, words(app, 'penHint'), 160, '#ffffff');
+        if (!option(app, 'buttons')) { strip(ctx, T.penHint2, 173, '#f8d84a'); strip(ctx, T.penHint3, 186, '#9ad8f8'); }
       }
       if (g.state === 'result') {
         if (g.outcome === 'goal') bigText(ctx, g.t < 600 ? (g.escuadra ? T.escuadra : T.gol) : T.siuuu, 110, g.t < 600 ? '#f8d84a' : '#ffffff');
@@ -113,10 +118,11 @@ export function createScene(app, gameId) {
     onMove(e) { if (drag) drag = { dx: e.dx, dy: e.dy }; },
     onUp() { drag = null; },
     onCancel() { drag = null; },
-    onTap(e) { pause.tap(e); },
+    onTap(e) { if (!pause.tap(e) && !pause.busy && aimed(e)) kick(shotAt(e)); },
+    asButton(m) { return option(app, 'buttons') && m.type === 'swipe' ? { type: 'tap', x: gx(shotX(m)), y: ballY(within(-m.dy / 120, 0, 1)) } : m; },
     onSwipe(e) {
       if (pause.busy) return;
-      if (g.shoot({ dx: e.dx, dy: e.dy, path: e.path })) { app.sound.play('tap'); fx.burst(SPOT.x + 4, SPOT.y + 8, 'dust', 8); }
+      kick(aimed(e) ? shotAt(e) : { dx: e.dx, dy: e.dy, path: e.path });
     },
   };
 }

@@ -3,6 +3,7 @@ import { W } from '../../engine/screen.js';
 import { drawText } from '../../engine/font.js';
 import { T } from '../../data/text.js';
 import { edgedText, outfitSprite, rect, starBar, strip } from '../../scenes/ui.js';
+import { motion } from '../../core/motion.js';
 import { createPause } from '../../scenes/pause.js';
 import { drawPlayroom } from '../../art/backgrounds.js';
 import { createFx, drawShadow } from '../../art/fx.js';
@@ -95,7 +96,7 @@ export function createScene(app, gameId) {
   }
   function drawNext(ctx) { rect(ctx, NEXT, '#ffffff', '#1a1420'); drawSquishy(ctx, KINDS[g.next], NEXT.x + 12, NEXT.y + 13, 7); }
   function drawBox(ctx) {
-    const warn = g.filling && Math.floor(st / 150) % 2, main = warn ? '#ff8a8a' : '#b98af0', light = warn ? '#ffd0d0' : '#dcc0ff';
+    const warn = g.filling && (motion.calm || Math.floor(st / 150) % 2), main = warn ? '#ff8a8a' : '#b98af0', light = warn ? '#ffd0d0' : '#dcc0ff';
     const h = BOX.floor - BOX.rim + WALL, w = BOX.right - BOX.left;
     for (const [x, y, a, b] of [[BOX.left - WALL, BOX.rim, WALL, h], [BOX.right, BOX.rim, WALL, h], [BOX.left - WALL, BOX.floor, w + 2 * WALL, WALL]]) {
       ctx.fillStyle = '#5a3a8a'; ctx.fillRect(x - 0.5, y - 0.5, a + 1, b + 1); ctx.fillStyle = main; ctx.fillRect(x, y, a, b); ctx.fillStyle = light; ctx.fillRect(x, y, a, 1);

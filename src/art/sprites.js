@@ -231,11 +231,6 @@ const ICONS = {
 for (const n of ['i_tap', 'i_up', 'i_down']) ICONS[n + '_gold'] = ICONS[n].map((r) => r.replace(/w/g, 'y'));
 
 export const SPRITES = {
-  phone_rotate: mk([
-    '..kkkkkkkk..', '.kxxxxxxxxk.', '.kvvvvvvvvk.', '.kvvvvvvvvk.', '.kvvvyvvvvk.', '.kvvyyyvvvk.',
-    '.kvyyyyyvvk.', '.kvvvyvvvvk.', '.kvvvyvvvvk.', '.kvvvyvvvvk.', '.kvvvvvvvvk.', '.kvvvvvvvvk.',
-    '.kxxxxxxxxk.', '.kxxxkkxxxk.', '..kkkkkkkk..',
-  ]),
   ...Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, mk(v)])),
   dad: mk(DAD),
   dad_phone_up: mk(DAD_UP),
@@ -294,7 +289,7 @@ Object.assign(SPRITES, FAMILY);
 
 // Small pictures get the automatic 16-bit treatment.
 for (const n of Object.keys(SPRITES)) {
-  if (['ball', 'ball_gold', 'car', 'keeper', 'cone', 'heart', 'star', 'flag_es', 'flag_en', 'phone_rotate'].includes(n) || n.startsWith('i_')) {
+  if (['ball', 'ball_gold', 'car', 'keeper', 'cone', 'heart', 'star', 'flag_es', 'flag_en'].includes(n) || n.startsWith('i_')) {
     SPRITES[n] = upgradeSprite(SPRITES[n]);
   }
 }

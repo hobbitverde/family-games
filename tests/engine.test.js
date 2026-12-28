@@ -28,13 +28,7 @@ function fakeScene() {
   return s;
 }
 
-test('orientation: no update while not portrait', () => {
-  assert.equal(isPortrait(390, 844), true);
-  assert.equal(isPortrait(844, 390), false);
-  const m = createSceneManager({ now: () => 0 }); const a = fakeScene(); m.go(a);
-  m.setPortrait(false); m.update(16); assert.equal(a.updates, 0);
-  m.setPortrait(true); m.update(16); assert.equal(a.updates, 1);
-});
+test('upright or sideways', () => { assert.equal(isPortrait(390, 844), true); assert.equal(isPortrait(844, 390), false); });
 
 test('pause on hidden', () => {
   const m = createSceneManager({ now: () => 0 }); const a = fakeScene(); m.go(a);

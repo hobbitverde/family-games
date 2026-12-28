@@ -9,6 +9,8 @@ import { drawPitch } from '../../art/backgrounds.js';
 import { createFx, drawShadow } from '../../art/fx.js';
 import { createDribble, BALLS, GOAL_MS } from './logic.js';
 import { createFlick } from './gesture.js';
+import { createPad, words } from '../../scenes/pad.js';
+import { still } from '../../core/motion.js';
 
 const PX = 7, FEET = 222;                // pixels per metre; where the player's feet are
 const LANE_X = [32, 72, 112];
@@ -23,7 +25,9 @@ export function createScene(app, gameId) {
     const r = g.act(what);
     if (r === 'lane' || r === 'move') app.sound.play('tap');
   };
-  const flick = createFlick(act);
+  const flick = createFlick(act), pad = createPad(app, ['left', 'down', 'tap', 'up', 'right']);
+  const lines = () => (pad.on ? [22, 34, 22] : [231, 243, 236]); // the help makes room for the buttons
+  let padded = false;
   const say = (text, color, ms = 700) => { msg = { text, color, ms }; };
   const yOf = (o) => FEET - (o.at - g.dist) * PX;
 
@@ -76,17 +80,18 @@ export function createScene(app, gameId) {
       hud(ctx, `${Math.floor(g.dist)} m`, `x${g.mult}  ${g.score}`);
       for (let i = 0; i < BALLS; i++) { ctx.globalAlpha = i < g.balls ? 1 : 0.25; drawSprite(ctx, SPRITES.ball, 58 + i * 10, 2); }
       ctx.globalAlpha = 1;
-      if (g.state === 'run' && g.dist < 28) { strip(ctx, T.regHint, 231, '#f8d84a'); strip(ctx, T.regHint2, 243, '#ffffff'); }
-      if (g.teach) strip(ctx, T['teach_' + g.teach], 236, '#f8d84a');
+      if (g.state === 'run' && g.dist < 28) { strip(ctx, words(app, 'regHint'), lines()[0], '#f8d84a'); strip(ctx, T.regHint2, lines()[1], '#ffffff'); }
+      if (g.teach) strip(ctx, words(app, 'teach_' + g.teach), lines()[2], '#f8d84a');
       if (g.state === 'goal') bigText(ctx, g.t < 550 ? T.gol : g.t < GOAL_MS - 700 ? T.siuuu : T.faster, 96, g.t < 550 ? '#f8d84a' : '#ffffff');
       else if (msg) bigText(ctx, msg.text, 96, msg.color);
-      pause.draw(ctx);
+      pad.draw(ctx); pause.draw(ctx);
     },
     get tapOnly() { return pause.busy; }, // on the pause button and its menu a little slide is a tap
-    onDown: (e) => { if (!pause.down(e)) flick.down(); },
-    onMove: (e) => { if (!pause.busy) flick.move(e); },
-    onSwipe: (e) => { if (!pause.busy) flick.swipe(e); },
-    onTap: (e) => { if (!pause.tap(e) && !pause.busy) flick.tap(); },
+    onDown: (e) => { padded = false; if (pause.down(e)) return; const key = pad.press(e); if (key) { padded = true; act(key); } else flick.down(); },
+    onMove: (e) => { if (!pause.busy && !padded) flick.move(e); },
+    onSwipe: (e) => { if (!pause.busy && !padded) flick.swipe(e); },
+    onTap: (e) => { if (!pause.tap(e) && !pause.busy && !pad.on) flick.tap(); }, // with buttons, a touch beside them is nothing
+    asButton: (m) => pad.gesture(m),
     get _g() { return g; },
     get game() { return g; },
     edges: ['#233027', '#4fb04a'],
@@ -117,7 +122,7 @@ export function createScene(app, gameId) {
     const s = outfitSprite(app, player, name);
     // túnel: round the outside; ruleta: a turn on the spot; bicicleta: a shimmy
     const sway = !move ? 0 : move.what === 'up' ? Math.sin(p * Math.PI) * (x > W / 2 ? -14 : 14) : move.what === 'tap' ? Math.sin(p * Math.PI * 4) * 4 : 0;
-    const wobble = hitT > 0 ? Math.sin(hitT / 40) * 2 : 0, px = x + sway + wobble;
+    const wobble = hitT > 0 ? still(Math.sin(hitT / 40) * 2) : 0, px = x + sway + wobble;
     const step = g.state === 'over' || (goal && name === 'back') ? 1 : Math.floor(st / 85);
     drawShadow(ctx, px, FEET, s.w * 0.9);
     // the ball stays just ahead of the feet

@@ -8,6 +8,8 @@ import { hud, bigText, strip, rect, outfitSprite, drawBig } from '../../scenes/u
 import { createPause } from '../../scenes/pause.js';
 import { drawCancha, CANCHA_Y } from '../../art/backgrounds.js';
 import { createFx, drawShadow } from '../../art/fx.js';
+import { option } from '../../core/options.js';
+import { words } from '../../scenes/pad.js';
 import { createDominadas, PARTS } from './logic.js';
 
 const BALL_R = 8, BASE = CANCHA_Y - BALL_R + 1;       // screen y of the ball's centre when it is on the ground
@@ -76,14 +78,15 @@ export function createScene(app, gameId) {
       hud(ctx, `${g.touches} ${T.domCount}`, `x${g.mult}  ${g.score}`);
       if (app.practice) { /* the tutorial explains */ }
       else if (g.state === 'ready') strip(ctx, T.domHint, 246, '#f8d84a');
-      else if (g.gold && !g.stats().trickCount) strip(ctx, T.domGold, 246, '#f8d84a');
+      else if (g.gold && !g.stats().trickCount) strip(ctx, words(app, 'domGold'), 246, '#f8d84a');
       else drawParts(ctx);
       if (msg) bigText(ctx, msg.text, 60, msg.color);
       pause.draw(ctx);
     },
     // The touch counts when the finger lands, so a good tap never feels late.
     get tapOnly() { return pause.busy; }, // on the pause button and its menu a little slide is a tap
-    onDown(e) { if (!pause.down(e)) { g.press(toBall(e)); drain(); } },
+    onDown(e) { if (!pause.down(e)) { g.press(toBall(e)); if (option(app, 'buttons')) g.trick(); drain(); } }, // with buttons a tap on a gold ball is the trick
+    asButton: (m) => (option(app, 'buttons') && m.type === 'swipe' ? { type: 'tap', x: m.x, y: m.y } : m),
     onMove: flick,
     onSwipe: flick,
     onTap: (e) => { pause.tap(e); },
@@ -97,7 +100,7 @@ export function createScene(app, gameId) {
     PARTS.forEach((p, i) => {
       const used = g.last === p, r = { x: 2 + i * 47, y: 243, w: 46, h: 12 };
       rect(ctx, r, used ? '#34304e' : '#f8d84a', '#1a1420');
-      drawText(ctx, T['pt_' + p], r.x + r.w / 2, r.y + 3, used ? '#8a8a96' : '#1a1420', { align: 'center' });
+      drawText(ctx, T['pt_' + p], r.x + r.w / 2, r.y + 3, used ? '#b8b8c8' : '#1a1420', { align: 'center' });
     });
   }
   function drawPlayer(ctx) {

@@ -4,7 +4,7 @@ import { STICKERS } from '../src/data/stickers.js';
 import { OUTFITS } from '../src/data/outfits.js';
 import { createProgress, PLAYERS } from '../src/core/progress.js';
 import { GLYPHS, wrap, textWidth } from '../src/engine/font.js';
-import { createStickerBook, slotRect, headerLine, CARD, HOW_CHARS } from '../src/scenes/stickers.js';
+import { createStickerBook, slotRect, headerLines, CARD, HOW_CHARS } from '../src/scenes/stickers.js';
 import { PAGES, PAGE_BTN, pageGames } from '../src/scenes/pages.js';
 import { BACK } from '../src/scenes/ui.js';
 import { createResults, stickerLine, stickerRect } from '../src/scenes/results.js';
@@ -48,11 +48,11 @@ test('with a card open, a tap on back or the page button only closes it', () => 
   s.enter(); assert.equal(s.open, null);
 });
 
-test('the top line: count, hint, next outfit; no outfit line once all are earned', () => {
-  assert.deepEqual([0, 2500, 5000].map((t) => headerLine(3, 'D', t)), ['★ Stickers 3/48', 'Toca un sticker', 'Otro outfit: falta 1']);
-  for (const k of PLAYERS) for (let n = 0; n <= 48; n++) for (let t = 0; t < 10000; t += 2500) {
-    const l = headerLine(n, k, t); assert.ok(textWidth(l) <= 140, l);
-    if (n >= Math.max(...OUTFITS[k].map((o) => o.need))) assert.ok(!/outfit/.test(l), `${k} ${n}`);
+test('the top lines, always all shown: count, hint, next outfit; no outfit line once all are earned', () => {
+  assert.deepEqual(headerLines(3, 'D'), ['★ 3/48  Toca un sticker', 'Otro outfit: falta 1']);
+  for (const k of PLAYERS) for (let n = 0; n <= 48; n++) {
+    const lines = headerLines(n, k); for (const l of lines) assert.ok(textWidth(l) - 1 <= 144, l);
+    if (n >= Math.max(...OUTFITS[k].map((o) => o.need))) assert.ok(!/outfit/.test(lines.join()), `${k} ${n}`);
   }
 });
 
